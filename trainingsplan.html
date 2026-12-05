@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rubens Trainingsplan-Editor</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --card-2: #192236;
+      --border: #26314a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #16223b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px 60px;
+    }
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+    .status-pill.local-only {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+    .macro-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .macro-field {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .macro-field input {
+      width: 72px;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    button:hover {
+      background: #23304c;
+      border-color: #3b4d75;
+    }
+    button:active { transform: translateY(1px); }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: transparent;
+      color: #fff;
+    }
+    button.primary:hover { filter: brightness(1.1); }
+    .tabs-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab {
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .tab.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: var(--accent);
+      color: #e0f2fe;
+    }
+    .day-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .day-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .day-title {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .day-sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .col-headers {
+      display: grid;
+      grid-template-columns: 76px minmax(200px, 2.2fr) 82px 104px 120px 130px minmax(120px, 1.2fr) 40px;
+      gap: 8px;
+      padding: 0 8px 6px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .ex-row {
+      display: grid;
+      grid-template-columns: 76px minmax(200px, 2.2fr) 82px 104px 120px 130px minmax(120px, 1.2fr) 40px;
+      gap: 8px;
+      align-items: center;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      margin-bottom: 8px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .ex-row.dragging { opacity: 0.5; border-color: var(--accent); }
+    .ex-row.drag-over { border-color: var(--accent); background: #1e2b45; }
+    .order-cell {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .order-num {
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 24px;
+      font-size: 0.85rem;
+      cursor: grab;
+      user-select: none;
+    }
+    .move-btn {
+      padding: 3px 6px;
+      font-size: 0.75rem;
+      border-radius: 6px;
+      line-height: 1;
+    }
+    input[type="text"], select {
+      width: 100%;
+      background: #0f1523;
+      border: 1px solid #2a3652;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+    input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+    input.kg-input:placeholder-shown {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.06);
+    }
+    .tag-select.tag-fest { border-color: #334155; }
+    .tag-select.tag-optional { border-color: #a855f7; color: #e9d5ff; }
+    .tag-select.tag-supersatz { border-color: #f59e0b; color: #fde68a; }
+    .tag-select.tag-variante { border-color: #38bdf8; color: #bae6fd; }
+    .del-btn {
+      padding: 6px 0;
+      text-align: center;
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.3);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .del-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--danger);
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #111827;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+    .mobile-label { display: none; font-size: 0.72rem; color: var(--muted); margin-bottom: 3px; }
+    @media (max-width: 900px) {
+      .col-headers { display: none; }
+      .ex-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        padding: 12px;
+      }
+      .ex-row > div:first-child { grid-column: 1 / -1; justify-content: space-between; }
+      .ex-row > div:nth-child(2) { grid-column: 1 / -1; }
+      .ex-row > div:last-child { grid-column: 1 / -1; }
+      .mobile-label { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🏋️ Rubens Trainingsplan-Editor</h1>
+        <div class="subtitle">Trage ca.-Kilo, Sets, Wiederholungen &amp; Reihenfolge ein – jede Änderung wird automatisch gespeichert.</div>
+      </div>
+      <div id="saveBadge" class="status-pill">● Bereit</div>
+    </header>
+
+    <div class="toolbar">
+      <div class="macro-bar">
+        <span style="font-size:0.85rem;font-weight:600;color:var(--text)">Optional – Tagesziele:</span>
+        <label class="macro-field">Kcal <input id="goalKcal" type="text" placeholder="z.B. 2800" /></label>
+        <label class="macro-field">Protein (g) <input id="goalProtein" type="text" placeholder="z.B. 180" /></label>
+        <label class="macro-field">Carbs (g) <input id="goalCarbs" type="text" placeholder="z.B. 320" /></label>
+        <label class="macro-field">Fett (g) <input id="goalFat" type="text" placeholder="z.B. 80" /></label>
+      </div>
+      <div class="actions">
+        <button id="toggleViewBtn">Alle 4 Tage anzeigen</button>
+        <button id="copyBtn" class="primary">Für Chat kopieren</button>
+        <button id="downloadBtn">JSON speichern</button>
+      </div>
+    </div>
+
+    <div class="tabs-row">
+      <div class="tabs" id="tabs"></div>
+      <div style="font-size:0.82rem;color:var(--muted)">Tipp: Zeilen mit <b>↑ / ↓</b> oder per Drag &amp; Drop sortieren</div>
+    </div>
+
+    <main id="daysContainer"></main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'ruben_trainingsplan_v1';
+    const DEFAULT_PLAN = {
+      version: 1,
+      nutritionGoals: { kcal: '', protein: '', carbs: '', fat: '' },
+      days: [
+        {
+          id: 'push',
+          title: '1. Push (Brust, Schultern, Bizeps)',
+          shortTitle: '1. Push',
+          subtitle: 'Brust, Schultern, Bizeps',
+          exercises: [
+            { id: 'push-1', name: 'Bankdrücken', sets: '4', reps: '8-10', kg: '', kgPlaceholder: 'z.B. 75', tag: 'fest', note: '' },
+            { id: 'push-2', name: 'Schulterdrücken', sets: '3', reps: '8-10', kg: '', kgPlaceholder: 'z.B. 22.5', tag: 'fest', note: '' },
+            { id: 'push-3', name: 'Butterfly', sets: '3', reps: '10-12', kg: '', kgPlaceholder: 'z.B. 55', tag: 'fest', note: '' },
+            { id: 'push-4', name: 'Einarmiges Reverse Butterfly / Seitheben Kabelturm', sets: '3', reps: '12-15', kg: '', kgPlaceholder: 'z.B. 12.5', tag: 'variante', note: 'Variante je nach Tag' },
+            { id: 'push-5', name: 'Bizepscurls', sets: '3', reps: '10-12', kg: '', kgPlaceholder: 'z.B. 14', tag: 'optional', note: 'Manchmal' },
+            { id: 'push-6', name: 'Liegestütze', sets: '2', reps: 'Max', kg: 'Eigengewicht', kgPlaceholder: 'BW / +kg', tag: 'optional', note: 'Manchmal' }
+          ]
+        },
+        {
+          id: 'pull',
+          title: '2. Pull (Rücken, Trizeps)',
+          shortTitle: '2. Pull',
+          subtitle: 'Rücken, Trizeps',
+          exercises: [
+            { id: 'pull-1', name: 'Klimmzüge', sets: '4', reps: '8-10', kg: 'Eigengewicht', kgPlaceholder: 'BW / +kg', tag: 'fest', note: '' },
+            { id: 'pull-2', name: 'French Press Kurzhantel sitzend', sets: '3', reps: '10-12', kg: '', kgPlaceholder: 'z.B. 24', tag: 'fest', note: '' },
+            { id: 'pull-3', name: 'Hyperextensions mit Gewicht (Rückenstrecker)', sets: '3', reps: '12', kg: '', kgPlaceholder: 'z.B. 15', tag: 'fest', note: '' },
+            { id: 'pull-4', name: 'Kabelrudern sitzend (enger Griff)', sets: '3', reps: '10-12', kg: '', kgPlaceholder: 'z.B. 60', tag: 'fest', note: '' },
+            { id: 'pull-5', name: 'Hammercurls', sets: '3', reps: '10-12', kg: '', kgPlaceholder: 'z.B. 16', tag: 'supersatz', note: 'Supersatz mit Shrugs' },
+            { id: 'pull-6', name: 'Shrugs', sets: '3', reps: '12-15', kg: '', kgPlaceholder: 'z.B. 28', tag: 'supersatz', note: 'Supersatz mit Hammercurls' }
+          ]
+        },
+        {
+          id: 'legs',
+          title: '3. Beine (Quads, Hamstrings, Glutes)',
+          shortTitle: '3. Beine',
+          subtitle: 'Quads, Hamstrings, Glutes',
+          exercises: [
+            { id: 'legs-1', name: 'Kniebeugen mit Langhantel', sets: '4', reps: '6-10', kg: '', kgPlaceholder: 'z.B. 90', tag: 'fest', note: '' },
+            { id: 'legs-2', name: 'Rumänisches Kreuzheben (RDL)', sets: '3', reps: '8-10', kg: '', kgPlaceholder: 'z.B. 80', tag: 'fest', note: '' },
+            { id: 'legs-3', name: 'Adduktoren-Maschine', sets: '3', reps: '12-15', kg: '', kgPlaceholder: 'z.B. 50', tag: 'fest', note: '' },
+            { id: 'legs-4', name: 'Abduktoren-Maschine', sets: '3', reps: '12-15', kg: '', kgPlaceholder: 'z.B. 50', tag: 'fest', note: '' },
+            { id: 'legs-5', name: 'Beinstrecker', sets: '3', reps: '12-15', kg: '', kgPlaceholder: 'z.B. 60', tag: 'fest', note: '' }
+          ]
+        },
+        {
+          id: 'arms_core',
+          title: '4. Arme & Core',
+          shortTitle: '4. Arme & Core',
+          subtitle: 'Arme & Core',
+          exercises: [
+            { id: 'arms-1', name: 'Dragon Flags', sets: '3', reps: '6-8', kg: 'Eigengewicht', kgPlaceholder: 'BW', tag: 'fest', note: '' },
+            { id: 'arms-2', name: 'Trizepsdrücken am Kabelturm (Seil)', sets: '3', reps: '12-15', kg: '', kgPlaceholder: 'z.B. 25', tag: 'fest', note: '' },
+            { id: 'arms-3', name: 'Schräge Crunches mit Gewicht', sets: '3', reps: '12-15', kg: '', kgPlaceholder: 'z.B. 10', tag: 'fest', note: '' },
+            { id: 'arms-4', name: 'Hammercurls', sets: '3', reps: '10-12', kg: '', kgPlaceholder: 'z.B. 16', tag: 'fest', note: '' },
+            { id: 'arms-5', name: 'Bizepscurls', sets: '3', reps: '10-12', kg: '', kgPlaceholder: 'z.B. 14', tag: 'fest', note: '' },
+            { id: 'arms-6', name: 'Planks', sets: '3', reps: '60 Sek.', kg: 'Eigengewicht', kgPlaceholder: 'BW / +kg', tag: 'fest', note: '' }
+          ]
+        }
+      ]
+    };
+
+    let plan = structuredClone(DEFAULT_PLAN);
+    let activeDayId = 'push';
+    let showAllDays = false;
+    let saveTimer = null;
+    let dragInfo = null;
+    const isHttp = location.protocol.startsWith('http');
+
+    const saveBadge = document.getElementById('saveBadge');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function setBadge(text, ok = true) {
+      saveBadge.textContent = text;
+      saveBadge.classList.toggle('local-only', !ok);
+    }
+
+    async function loadInitialPlan() {
+      if (isHttp) {
+        try {
+          const res = await fetch('/api/plan');
+          if (res.ok) {
+            plan = await res.json();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
+            setBadge('✓ Automatisch gespeichert für den App-Bau', true);
+            syncGoalInputs();
+            render();
+            return;
+          }
+        } catch {}
+      }
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { plan = JSON.parse(saved); } catch {}
+      }
+      setBadge(isHttp ? '✓ Verbunden' : 'Lokal im Browser gespeichert (Download/Kopieren nutzen)', isHttp);
+      syncGoalInputs();
+      render();
+    }
+
+    function syncGoalInputs() {
+      const g = plan.nutritionGoals || {};
+      document.getElementById('goalKcal').value = g.kcal || '';
+      document.getElementById('goalProtein').value = g.protein || '';
+      document.getElementById('goalCarbs').value = g.carbs || '';
+      document.getElementById('goalFat').value = g.fat || '';
+    }
+
+    function scheduleSave() {
+      plan.updatedAt = new Date().toISOString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(plan));
+      if (!isHttp) {
+        setBadge('Im Browser gespeichert (zum Übernehmen kopieren/speichern)', false);
+        return;
+      }
+      setBadge('Speichere...', true);
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          const res = await fetch('/api/plan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(plan)
+          });
+          if (res.ok) {
+            setBadge('✓ Automatisch gespeichert für den App-Bau', true);
+          } else {
+            setBadge('⚠ Speichern fehlgeschlagen', false);
+          }
+        } catch {
+          setBadge('⚠ Server nicht erreichbar (nur lokal gespeichert)', false);
+        }
+      }, 250);
+    }
+
+    function renderTabs() {
+      const tabsEl = document.getElementById('tabs');
+      tabsEl.innerHTML = '';
+      if (showAllDays) return;
+      plan.days.forEach(day => {
+        const btn = document.createElement('button');
+        btn.className = 'tab' + (day.id === activeDayId ? ' active' : '');
+        const filled = day.exercises.filter(e => (e.kg || '').trim() !== '').length;
+        btn.textContent = `${day.shortTitle} (${filled}/${day.exercises.length} kg)`;
+        btn.onclick = () => { activeDayId = day.id; render(); };
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function moveExercise(dayIdx, exIdx, dir) {
+      const list = plan.days[dayIdx].exercises;
+      const target = exIdx + dir;
+      if (target < 0 || target >= list.length) return;
+      const [item] = list.splice(exIdx, 1);
+      list.splice(target, 0, item);
+      scheduleSave();
+      render();
+    }
+
+    function render() {
+      renderTabs();
+      const container = document.getElementById('daysContainer');
+      container.innerHTML = '';
+      const daysToRender = showAllDays
+        ? plan.days.map((d, idx) => ({ d, idx }))
+        : plan.days.map((d, idx) => ({ d, idx })).filter(x => x.d.id === activeDayId);
+
+      daysToRender.forEach(({ d: day, idx: dayIdx }) => {
+        const card = document.createElement('section');
+        card.className = 'day-card';
+
+        const head = document.createElement('div');
+        head.className = 'day-head';
+        head.innerHTML = `
+          <div>
+            <h2 class="day-title">${day.title}</h2>
+            <div class="day-sub">${day.exercises.length} Übungen – Reihenfolge #1 bis #${day.exercises.length}</div>
+          </div>
+        `;
+        const addBtn = document.createElement('button');
+        addBtn.textContent = '+ Übung hinzufügen';
+        addBtn.onclick = () => {
+          day.exercises.push({
+            id: `${day.id}-${Date.now()}`,
+            name: '',
+            sets: '3',
+            reps: '10-12',
+            kg: '',
+            kgPlaceholder: 'kg',
+            tag: 'fest',
+            note: ''
+          });
+          scheduleSave();
+          render();
+        };
+        head.appendChild(addBtn);
+        card.appendChild(head);
+
+        const colHead = document.createElement('div');
+        colHead.className = 'col-headers';
+        colHead.innerHTML = `
+          <div>Reihenfolge</div>
+          <div>Übung</div>
+          <div>Sets</div>
+          <div>Wdh. / Sek.</div>
+          <div>Kilo ca. (kg)</div>
+          <div>Typ</div>
+          <div>Notiz</div>
+          <div></div>
+        `;
+        card.appendChild(colHead);
+
+        day.exercises.forEach((ex, exIdx) => {
+          const row = document.createElement('div');
+          row.className = 'ex-row';
+          row.draggable = true;
+
+          row.addEventListener('dragstart', () => {
+            dragInfo = { dayIdx, exIdx };
+            row.classList.add('dragging');
+          });
+          row.addEventListener('dragend', () => {
+            row.classList.remove('dragging');
+            dragInfo = null;
+          });
+          row.addEventListener('dragover', (e) => {
+            if (!dragInfo || dragInfo.dayIdx !== dayIdx) return;
+            e.preventDefault();
+            row.classList.add('drag-over');
+          });
+          row.addEventListener('dragleave', () => row.classList.remove('drag-over'));
+          row.addEventListener('drop', (e) => {
+            e.preventDefault();
+            row.classList.remove('drag-over');
+            if (!dragInfo || dragInfo.dayIdx !== dayIdx || dragInfo.exIdx === exIdx) return;
+            const list = plan.days[dayIdx].exercises;
+            const [moved] = list.splice(dragInfo.exIdx, 1);
+            list.splice(exIdx, 0, moved);
+            dragInfo = null;
+            scheduleSave();
+            render();
+          });
+
+          // 1. Reihenfolge
+          const orderDiv = document.createElement('div');
+          orderDiv.className = 'order-cell';
+          const num = document.createElement('span');
+          num.className = 'order-num';
+          num.textContent = `#${exIdx + 1}`;
+          const upBtn = document.createElement('button');
+          upBtn.className = 'move-btn';
+          upBtn.textContent = '↑';
+          upBtn.disabled = exIdx === 0;
+          upBtn.onclick = () => moveExercise(dayIdx, exIdx, -1);
+          const downBtn = document.createElement('button');
+          downBtn.className = 'move-btn';
+          downBtn.textContent = '↓';
+          downBtn.disabled = exIdx === day.exercises.length - 1;
+          downBtn.onclick = () => moveExercise(dayIdx, exIdx, 1);
+          orderDiv.append(num, upBtn, downBtn);
+
+          // Helper for text inputs
+          const makeField = (label, value, placeholder, extraClass, onChange) => {
+            const wrap = document.createElement('div');
+            const lbl = document.createElement('div');
+            lbl.className = 'mobile-label';
+            lbl.textContent = label;
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            if (extraClass) inp.className = extraClass;
+            inp.value = value || '';
+            inp.placeholder = placeholder || '';
+            inp.addEventListener('input', (e) => onChange(e.target.value));
+            wrap.append(lbl, inp);
+            return wrap;
+          };
+
+          const nameDiv = makeField('Übung', ex.name, 'Übungsname...', '', (v) => { ex.name = v; scheduleSave(); });
+          const setsDiv = makeField('Sets', ex.sets, '3', '', (v) => { ex.sets = v; scheduleSave(); });
+          const repsDiv = makeField('Wdh.', ex.reps, '8-12', '', (v) => { ex.reps = v; scheduleSave(); });
+          const kgDiv = makeField('Kilo ca. (kg)', ex.kg, ex.kgPlaceholder || 'z.B. 60', 'kg-input', (v) => {
+            ex.kg = v;
+            scheduleSave();
+            renderTabs();
+          });
+
+          // Typ Select
+          const tagDiv = document.createElement('div');
+          const tagLbl = document.createElement('div');
+          tagLbl.className = 'mobile-label';
+          tagLbl.textContent = 'Typ';
+          const sel = document.createElement('select');
+          sel.className = `tag-select tag-${ex.tag || 'fest'}`;
+          [
+            ['fest', 'Fest'],
+            ['optional', 'Optional / Manchmal'],
+            ['supersatz', 'Supersatz'],
+            ['variante', 'Variante']
+          ].forEach(([val, txt]) => {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = txt;
+            if ((ex.tag || 'fest') === val) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.onchange = (e) => {
+            ex.tag = e.target.value;
+            sel.className = `tag-select tag-${ex.tag}`;
+            scheduleSave();
+          };
+          tagDiv.append(tagLbl, sel);
+
+          const noteDiv = makeField('Notiz', ex.note, 'z.B. Griff / Variante...', '', (v) => { ex.note = v; scheduleSave(); });
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'del-btn';
+          delBtn.title = 'Übung entfernen';
+          delBtn.textContent = '✕';
+          delBtn.onclick = () => {
+            day.exercises.splice(exIdx, 1);
+            scheduleSave();
+            render();
+          };
+
+          row.append(orderDiv, nameDiv, setsDiv, repsDiv, kgDiv, tagDiv, noteDiv, delBtn);
+          card.appendChild(row);
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    ['goalKcal', 'goalProtein', 'goalCarbs', 'goalFat'].forEach((id) => {
+      const key = id.replace('goal', '').toLowerCase();
+      document.getElementById(id).addEventListener('input', (e) => {
+        plan.nutritionGoals = plan.nutritionGoals || {};
+        plan.nutritionGoals[key] = e.target.value;
+        scheduleSave();
+      });
+    });
+
+    document.getElementById('toggleViewBtn').onclick = (e) => {
+      showAllDays = !showAllDays;
+      e.target.textContent = showAllDays ? 'Einzeln als Tabs anzeigen' : 'Alle 4 Tage anzeigen';
+      render();
+    };
+
+    document.getElementById('copyBtn').onclick = async () => {
+      const lines = [];
+      const g = plan.nutritionGoals || {};
+      if (g.kcal || g.protein || g.carbs || g.fat) {
+        lines.push(`Tagesziele: ${g.kcal || '-'} kcal | P: ${g.protein || '-'}g | C: ${g.carbs || '-'}g | F: ${g.fat || '-'}g`, '');
+      }
+      plan.days.forEach(d => {
+        lines.push(`### ${d.title}`);
+        d.exercises.forEach((ex, i) => {
+          const note = ex.note ? ` (${ex.note})` : '';
+          lines.push(`${i + 1}. ${ex.name} — ${ex.sets} Sets × ${ex.reps} Wdh. @ ${ex.kg || 'offen'} [${ex.tag}]${note}`);
+        });
+        lines.push('');
+      });
+      await navigator.clipboard.writeText(lines.join('\n'));
+      showToast('Trainingsplan in die Zwischenablage kopiert!');
+    };
+
+    document.getElementById('downloadBtn').onclick = () => {
+      const blob = new Blob([JSON.stringify(plan, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ruben_plan.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('ruben_plan.json heruntergeladen!');
+    };
+
+    loadInitialPlan();
+  </script>
+</body>
+</html>

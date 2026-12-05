@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-05T15:18:08.091Z",
+  "nutritionGoals": {
+    "kcal": "",
+    "protein": "",
+    "carbs": "",
+    "fat": ""
+  },
+  "days": [
+    {
+      "id": "push",
+      "title": "1. Push (Brust, Schultern, Bizeps)",
+      "shortTitle": "1. Push",
+      "subtitle": "Brust, Schultern, Bizeps",
+      "exercises": [
+        {
+          "id": "push-1",
+          "name": "Bankdrücken",
+          "sets": "3",
+          "reps": "12-10-8",
+          "kg": "60-70-80 (max 90)",
+          "kgPlaceholder": "z.B. 75",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "push-2",
+          "name": "Schulterdrücken",
+          "sets": "3",
+          "reps": "10-12-7",
+          "kg": "20-24-26",
+          "kgPlaceholder": "z.B. 22.5",
+          "tag": "fest",
+          "note": "am ende mit hilfe"
+        },
+        {
+          "id": "push-3",
+          "name": "Butterfly",
+          "sets": "3",
+          "reps": "20-10-13",
+          "kg": "60-85-75",
+          "kgPlaceholder": "z.B. 55",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "push-4",
+          "name": "Einarmiges Reverse Butterfly / Seitheben Kabelturm",
+          "sets": "3",
+          "reps": "12",
+          "kg": "30-40-35",
+          "kgPlaceholder": "z.B. 12.5",
+          "tag": "variante",
+          "note": "Variante je nach Tag"
+        },
+        {
+          "id": "push-5",
+          "name": "Bizepscurls",
+          "sets": "3",
+          "reps": "12",
+          "kg": "18-20",
+          "kgPlaceholder": "z.B. 14",
+          "tag": "optional",
+          "note": "Manchmal"
+        },
+        {
+          "id": "push-6",
+          "name": "Liegestütze",
+          "sets": "2",
+          "reps": "25",
+          "kg": "Eigengewicht",
+          "kgPlaceholder": "BW / +kg",
+          "tag": "optional",
+          "note": "Manchmal"
+        }
+      ]
+    },
+    {
+      "id": "pull",
+      "title": "2. Pull (Rücken, Trizeps)",
+      "shortTitle": "2. Pull",
+      "subtitle": "Rücken, Trizeps",
+      "exercises": [
+        {
+          "id": "pull-1",
+          "name": "Klimmzüge",
+          "sets": "3",
+          "reps": "11-9-7",
+          "kg": "Eigengewicht",
+          "kgPlaceholder": "BW / +kg",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "pull-2",
+          "name": "French Press Kurzhantel sitzend",
+          "sets": "3",
+          "reps": "15-12-10",
+          "kg": "30-32-34",
+          "kgPlaceholder": "z.B. 24",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "pull-3",
+          "name": "Hyperextensions mit Gewicht (Rückenstrecker)",
+          "sets": "3",
+          "reps": "15",
+          "kg": "15-25-25",
+          "kgPlaceholder": "z.B. 15",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "pull-4",
+          "name": "Kabelrudern sitzend (enger Griff)",
+          "sets": "3",
+          "reps": "11-8-9",
+          "kg": "60-85-80",
+          "kgPlaceholder": "z.B. 60",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "pull-5",
+          "name": "Hammercurls",
+          "sets": "3",
+          "reps": "15-12-10",
+          "kg": "20-22-18",
+          "kgPlaceholder": "z.B. 16",
+          "tag": "supersatz",
+          "note": "Supersatz mit Shrugs"
+        },
+        {
+          "id": "pull-6",
+          "name": "Shrugs",
+          "sets": "3",
+          "reps": "10-15",
+          "kg": "28-30",
+          "kgPlaceholder": "z.B. 28",
+          "tag": "supersatz",
+          "note": "Supersatz mit Hammercurls"
+        }
+      ]
+    },
+    {
+      "id": "legs",
+      "title": "3. Beine (Quads, Hamstrings, Glutes)",
+      "shortTitle": "3. Beine",
+      "subtitle": "Quads, Hamstrings, Glutes",
+      "exercises": [
+        {
+          "id": "legs-1",
+          "name": "Kniebeugen mit Langhantel",
+          "sets": "4",
+          "reps": "10",
+          "kg": "60-80-90",
+          "kgPlaceholder": "z.B. 90",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "legs-2",
+          "name": "Rumänisches Kreuzheben (RDL)",
+          "sets": "3",
+          "reps": "12",
+          "kg": "60-80-90",
+          "kgPlaceholder": "z.B. 80",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "legs-3",
+          "name": "Adduktoren-Maschine",
+          "sets": "3",
+          "reps": "20-20-18",
+          "kg": "105",
+          "kgPlaceholder": "z.B. 50",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "legs-4",
+          "name": "Abduktoren-Maschine",
+          "sets": "3",
+          "reps": "20-20-20",
+          "kg": "105",
+          "kgPlaceholder": "z.B. 50",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "legs-5",
+          "name": "Beinstrecker",
+          "sets": "3",
+          "reps": "15-15-11",
+          "kg": "100-120-135",
+          "kgPlaceholder": "z.B. 60",
+          "tag": "fest",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "arms_core",
+      "title": "4. Arme & Core",
+      "shortTitle": "4. Arme & Core",
+      "subtitle": "Arme & Core",
+      "exercises": [
+        {
+          "id": "arms-1",
+          "name": "Dragon Flags",
+          "sets": "3",
+          "reps": "15",
+          "kg": "Eigengewicht",
+          "kgPlaceholder": "BW",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "arms-2",
+          "name": "Trizepsdrücken am Kabelturm (Seil)",
+          "sets": "3",
+          "reps": "10-9-8",
+          "kg": "45-55-55",
+          "kgPlaceholder": "z.B. 25",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "arms-3",
+          "name": "Schräge Crunches mit Gewicht",
+          "sets": "3",
+          "reps": "12",
+          "kg": "20",
+          "kgPlaceholder": "z.B. 10",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "arms-4",
+          "name": "Hammercurls",
+          "sets": "3",
+          "reps": "12",
+          "kg": "20",
+          "kgPlaceholder": "z.B. 16",
+          "tag": "fest",
+          "note": ""
+        },
+        {
+          "id": "arms-5",
+          "name": "Bizepscurls",
+          "sets": "3",
+          "reps": "15",
+          "kg": "ez(30kg) kurzhantel (18kg pro seite halt)",
+          "kgPlaceholder": "z.B. 14",
+          "tag": "fest",
+          "note": "vareire mit ez bar oder kurzhantel "
+        },
+        {
+          "id": "arms-6",
+          "name": "Planks",
+          "sets": "3",
+          "reps": "2-4min ",
+          "kg": "Eigengewicht",
+          "kgPlaceholder": "BW / +kg",
+          "tag": "fest",
+          "note": "max war mal bei 10.27 "
+        }
+      ]
+    }
+  ]
+}

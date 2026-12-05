@@ -1,0 +1,222 @@
+import { getTodayISO } from '../data/defaultPlan';
+import type { HealthSnapshot, MealEntry } from '../types';
+
+export interface ParsedHealthSync {
+  meals: MealEntry[];
+  health: Partial<HealthSnapshot>;
+  summaryText: string;
+}
+
+interface RawSample {
+  time?: string;
+  startDate?: string;
+  label?: string;
+  name?: string;
+  kcal?: number;
+  calories?: number;
+  protein?: number;
+  carbs?: number;
+  fat?: number;
+}
+
+function toHHMM(input?: string): string {
+  if (!input) return '12:00';
+  const hhmm = /(\d{1,2}):(\d{2})/.exec(input);
+  if (hhmm && input.length <= 8) {
+    return `${String(Number(hhmm[1])).padStart(2, '0')}:${hhmm[2]}`;
+  }
+  const d = new Date(input);
+  if (!Number.isNaN(d.getTime())) {
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  if (hhmm) {
+    return `${String(Number(hhmm[1])).padStart(2, '0')}:${hhmm[2]}`;
+  }
+  return '12:00';
+}
+
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
+
+function decodeBase64Url(str: string): string {
+  const normalized = str.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+  const bin = atob(padded);
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+function groupSamplesIntoMeals(samples: RawSample[], dateStr: string): MealEntry[] {
+  const normalized = samples
+    .map((s) => ({
+      time: toHHMM(s.time || s.startDate),
+      label: s.label || s.name || '',
+      kcal: Number(s.kcal ?? s.calories ?? 0) || 0,
+      protein: Number(s.protein ?? 0) || 0,
+      carbs: Number(s.carbs ?? 0) || 0,
+      fat: Number(s.fat ?? 0) || 0,
+    }))
+    .filter((s) => s.kcal > 0 || s.protein > 0 || s.carbs > 0 || s.fat > 0)
+    .sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
+
+  const grouped: MealEntry[] = [];
+
+  for (const item of normalized) {
+    const prev = grouped[grouped.length - 1];
+    if (prev && Math.abs(toMinutes(item.time) - toMinutes(prev.time)) <= 25) {
+      prev.kcal = Math.round(prev.kcal + item.kcal);
+      prev.protein = Math.round(prev.protein + item.protein);
+      prev.carbs = Math.round(prev.carbs + item.carbs);
+      prev.fat = Math.round(prev.fat + item.fat);
+      if (item.label && !prev.label.includes(item.label)) {
+        prev.label = prev.label ? `${prev.label}, ${item.label}` : item.label;
+      }
+    } else {
+      const mealIdx = grouped.length + 1;
+      grouped.push({
+        id: `ah-${dateStr}-${mealIdx}-${item.time}`,
+        date: dateStr,
+        time: item.time,
+        label: item.label || `Yazio Mahlzeit #${mealIdx}`,
+        kcal: Math.round(item.kcal),
+        protein: Math.round(item.protein),
+        carbs: Math.round(item.carbs),
+        fat: Math.round(item.fat),
+        source: 'apple_health',
+      });
+    }
+  }
+
+  return grouped;
+}
+
+export function parseHealthSyncPayload(rawInput: string, todayStr = getTodayISO()): ParsedHealthSync | null {
+  const trimmed = (rawInput || '').trim();
+  if (!trimmed) return null;
+
+  let payloadObj: Record<string, unknown> | null = null;
+
+  // 1. Check URL format (gymcoach://sync?data=... or ?sync=... or query params)
+  if (trimmed.includes('://') || trimmed.startsWith('?')) {
+    try {
+      const url = trimmed.startsWith('?') ? new URL(`http://local/${trimmed}`) : new URL(trimmed);
+      const dataParam = url.searchParams.get('data') || url.searchParams.get('sync');
+      if (dataParam) {
+        try {
+          payloadObj = JSON.parse(dataParam);
+        } catch {
+          try {
+            payloadObj = JSON.parse(decodeURIComponent(dataParam));
+          } catch {
+            payloadObj = JSON.parse(decodeBase64Url(dataParam));
+          }
+        }
+      } else {
+        // Direct query parameters (?kcal=1200&protein=90&carbs=140&fat=35&lastMeal=13:15&steps=8400)
+        const obj: Record<string, unknown> = {};
+        for (const [k, v] of url.searchParams.entries()) {
+          obj[k] = Number.isNaN(Number(v)) || v === '' ? v : Number(v);
+        }
+        if (Object.keys(obj).length > 0) payloadObj = obj;
+      }
+    } catch {
+      return null;
+    }
+  } else {
+    // 2. Raw JSON or Base64 JSON
+    try {
+      payloadObj = JSON.parse(trimmed);
+    } catch {
+      try {
+        payloadObj = JSON.parse(decodeBase64Url(trimmed));
+      } catch {
+        return null;
+      }
+    }
+  }
+
+  if (!payloadObj || typeof payloadObj !== 'object') return null;
+
+  const dateStr = typeof payloadObj.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(payloadObj.date)
+    ? payloadObj.date
+    : todayStr;
+
+  let meals: MealEntry[] = [];
+  const rawList = (payloadObj.samples || payloadObj.meals) as RawSample[] | undefined;
+
+  if (Array.isArray(rawList) && rawList.length > 0) {
+    meals = groupSamplesIntoMeals(rawList, dateStr);
+  } else {
+    const totalKcal = Number(payloadObj.kcal ?? payloadObj.totalKcal ?? payloadObj.calories ?? 0) || 0;
+    const totalProtein = Number(payloadObj.protein ?? payloadObj.totalProtein ?? 0) || 0;
+    const totalCarbs = Number(payloadObj.carbs ?? payloadObj.totalCarbs ?? 0) || 0;
+    const totalFat = Number(payloadObj.fat ?? payloadObj.totalFat ?? 0) || 0;
+
+    if (totalKcal > 0 || totalProtein > 0) {
+      const mealTime = toHHMM(
+        String(payloadObj.lastMealTime || payloadObj.lastMeal || payloadObj.time || '')
+      );
+      meals = [
+        {
+          id: `ah-sum-${dateStr}-${mealTime}`,
+          date: dateStr,
+          time: mealTime,
+          label: 'Yazio / Apple Health Stand',
+          kcal: Math.round(totalKcal),
+          protein: Math.round(totalProtein),
+          carbs: Math.round(totalCarbs),
+          fat: Math.round(totalFat),
+          source: 'apple_health',
+        },
+      ];
+    }
+  }
+
+  const health: Partial<HealthSnapshot> = {
+    date: dateStr,
+    syncedAt: new Date().toISOString(),
+  };
+
+  if (payloadObj.steps !== undefined) health.steps = Math.round(Number(payloadObj.steps) || 0);
+  if (payloadObj.activeKcal !== undefined) health.activeKcal = Math.round(Number(payloadObj.activeKcal) || 0);
+  if (payloadObj.sleepHours !== undefined) health.sleepHours = Number(Number(payloadObj.sleepHours || 0).toFixed(1));
+  if (payloadObj.restingHr !== undefined) health.restingHr = Math.round(Number(payloadObj.restingHr) || 0);
+  if (payloadObj.cardioMinutes !== undefined) health.cardioMinutes = Math.round(Number(payloadObj.cardioMinutes) || 0);
+  if (Array.isArray(payloadObj.activities)) {
+    health.activities = payloadObj.activities.map(String);
+  } else if (Array.isArray(payloadObj.workouts)) {
+    health.activities = payloadObj.workouts.map(String);
+  }
+
+  const totalKcal = meals.reduce((s, m) => s + m.kcal, 0);
+  const parts: string[] = [];
+  if (meals.length > 0) parts.push(`${meals.length} Mahlzeit(en) · ${totalKcal} kcal`);
+  if (health.steps) parts.push(`${health.steps.toLocaleString('de-DE')} Schritte`);
+  if (health.activeKcal) parts.push(`${health.activeKcal} Aktiv-kcal`);
+  if (health.sleepHours) parts.push(`${health.sleepHours} Std. Schlaf`);
+
+  return {
+    meals,
+    health,
+    summaryText: parts.length > 0 ? parts.join(' · ') : 'Sync empfangen',
+  };
+}
+
+export function buildDemoSyncPayload(todayStr = getTodayISO()): string {
+  const demo = {
+    date: todayStr,
+    steps: 8420,
+    activeKcal: 460,
+    sleepHours: 7.4,
+    restingHr: 54,
+    cardioMinutes: 0,
+    activities: ['Gehen (35 Min.)'],
+    samples: [
+      { time: '09:15', label: 'Frühstück (Yazio)', kcal: 540, protein: 38, carbs: 62, fat: 14 },
+      { time: '13:20', label: 'Mittagessen (Yazio)', kcal: 760, protein: 52, carbs: 88, fat: 20 },
+    ],
+  };
+  return JSON.stringify(demo);
+}

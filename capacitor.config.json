@@ -1,0 +1,9 @@
+{
+  "appId": "com.ruben.gymfuelcoach",
+  "appName": "GymCoach",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#090d16"
+  }
+}

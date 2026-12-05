@@ -1,0 +1,81 @@
+name: Build Unsigned iOS IPA (SideStore)
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies, Test & Build Web App
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Prepare & Sync Capacitor iOS Project
+        run: |
+          if [ ! -d "ios/App" ]; then
+            npx cap add ios
+          fi
+          node scripts/configure-ios.mjs
+          npx cap sync ios
+          if [ -f "ios/App/Podfile" ]; then
+            cd ios/App && pod install
+          fi
+
+      - name: Build Unsigned Xcode Archive
+        run: |
+          cd ios/App
+          if [ -d "App.xcworkspace" ]; then
+            PROJ_ARGS=(-workspace App.xcworkspace)
+          else
+            PROJ_ARGS=(-project App.xcodeproj)
+          fi
+          xcodebuild archive \
+            "${PROJ_ARGS[@]}" \
+            -scheme App \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Package Unsigned IPA for SideStore
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/ipa/Payload/App.app"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "$GITHUB_WORKSPACE/GymCoach.ipa" Payload
+          ls -lh "$GITHUB_WORKSPACE/GymCoach.ipa"
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GymCoach-SideStore-IPA
+          path: GymCoach.ipa
+
+      - name: Publish Direct Download Release (for iPhone Safari -> SideStore)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: GymCoach Latest (SideStore IPA)
+          body: "Direkter Download für SideStore auf dem iPhone: Tippe unten auf **GymCoach.ipa** und wähle **In SideStore öffnen**."
+          files: GymCoach.ipa
+          make_latest: true
