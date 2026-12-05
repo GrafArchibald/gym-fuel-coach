@@ -17,9 +17,12 @@
 }
 
 html,
-body {
+body,
+#root {
   margin: 0;
   padding: 0;
+  width: 100%;
+  height: 100%;
   background: var(--bg);
   color: var(--fg);
   font-family: 'Cascadia Mono', 'Consolas', 'SF Mono', 'Courier New', ui-monospace, monospace;
@@ -27,18 +30,44 @@ body {
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.04em;
-  overflow-x: hidden;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .casio-shell {
   max-width: 480px;
+  width: 100%;
+  height: 100%;
   margin: 0 auto;
-  min-height: 100vh;
-  padding-top: calc(var(--safe-top) + 8px);
-  padding-bottom: calc(var(--safe-bottom) + 64px);
-  padding-left: 10px;
-  padding-right: 10px;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
+  overflow: hidden;
+}
+
+.casio-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-top: calc(var(--safe-top) + 10px);
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-bottom: 14px;
+}
+
+.is-ios-native .casio-scroll {
+  padding-top: max(calc(var(--safe-top) + 6px), 62px);
+}
+
+.casio-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Watch bezel header */
@@ -370,25 +399,26 @@ body {
   cursor: pointer;
 }
 
-/* Fixed Casio bottom function keys */
+/* Rock-solid fixed Casio bottom function keys — inset cleanly inside curved iPhone bottom corners */
 .watch-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  flex-shrink: 0;
+  width: 100%;
   background: var(--bg);
-  border-top: 1px solid var(--fg);
-  padding: 0 0 var(--safe-bottom);
-  display: flex;
-  justify-content: center;
+  padding: 6px 12px calc(var(--safe-bottom) + 8px);
   z-index: 50;
+}
+
+.is-ios-native .watch-nav {
+  padding: 6px 16px max(calc(var(--safe-bottom) + 6px), 26px);
 }
 
 .watch-nav-inner {
   width: 100%;
   max-width: 480px;
+  margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
+  border: 1px solid var(--fg);
 }
 
 .data-table {

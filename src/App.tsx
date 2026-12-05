@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import {
   createInitialState,
   getTodayISO,
@@ -313,6 +314,12 @@ export default function App() {
       3200
     );
   };
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios') {
+      document.documentElement.classList.add('is-ios-native');
+    }
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -878,6 +885,7 @@ export default function App() {
 
   return (
     <div className="casio-shell">
+      <div className="casio-scroll">
       {/* Minimalist Watch Bezel Header — pure Casio clock (tap clock for STW stopwatch) */}
       <header className="watch-top">
         <div className="watch-top-row">
@@ -2580,7 +2588,8 @@ export default function App() {
         </>
       )}
 
-      {/* Casio Bottom Function Keys — Pure Text Only, 0 Symbols */}
+      </div>
+      {/* Casio Bottom Function Keys — Rock-solid fixed & inset inside curved corners */}
       <nav className="watch-nav">
         <div
           className="watch-nav-inner"

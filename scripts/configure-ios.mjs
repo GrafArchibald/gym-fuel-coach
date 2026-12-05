@@ -23,28 +23,25 @@ if (!fs.existsSync(plistPath)) {
 
 let plist = fs.readFileSync(plistPath, 'utf8');
 
-// 1. Set CFBundleDisplayName = GymCoach
-if (/<key>CFBundleDisplayName<\/key>\s*<string>[^<]*<\/string>/.test(plist)) {
-  plist = plist.replace(
-    /<key>CFBundleDisplayName<\/key>\s*<string>[^<]*<\/string>/,
-    '<key>CFBundleDisplayName</key>\n\t<string>GymCoach</string>'
-  );
-} else {
-  plist = plist.replace(
-    /<\/dict>\s*<\/plist>/,
-    '\t<key>CFBundleDisplayName</key>\n\t<string>GymCoach</string>\n</dict>\n</plist>'
-  );
+function setPlistKey(xml, key, valueTag) {
+  const re = new RegExp(`<key>${key}<\\/key>\\s*<[^>]+>(?:[^<]*<\\/[^>]+>)?`, 'm');
+  if (re.test(xml)) {
+    return xml.replace(re, `<key>${key}</key>\n\t${valueTag}`);
+  }
+  return xml.replace(/<\/dict>\s*<\/plist>/, `\t<key>${key}</key>\n\t${valueTag}\n</dict>\n</plist>`);
 }
 
-// 2. Ensure ITSAppUsesNonExemptEncryption = false
-if (!plist.includes('ITSAppUsesNonExemptEncryption')) {
-  plist = plist.replace(
-    /<\/dict>\s*<\/plist>/,
-    '\t<key>ITSAppUsesNonExemptEncryption</key>\n\t<false/>\n</dict>\n</plist>'
-  );
-}
+// 1. App display name
+plist = setPlistKey(plist, 'CFBundleDisplayName', '<string>UNIT-88</string>');
 
-// 3. Register custom URL scheme `gymcoach://` for Apple Health Shortcuts sync
+// 2. Hide iOS Status Bar completely (no duplicate iOS clock, WiFi, battery, signal)
+plist = setPlistKey(plist, 'UIStatusBarHidden', '<true/>');
+plist = setPlistKey(plist, 'UIViewControllerBasedStatusBarAppearance', '<false/>');
+
+// 3. Export compliance
+plist = setPlistKey(plist, 'ITSAppUsesNonExemptEncryption', '<false/>');
+
+// 4. Register custom URL scheme `gymcoach://` for Apple Health Shortcuts sync
 if (!plist.includes('<string>gymcoach</string>')) {
   const urlTypesBlock = `\t<key>CFBundleURLTypes</key>
 \t<array>
@@ -62,7 +59,7 @@ if (!plist.includes('<string>gymcoach</string>')) {
 }
 
 fs.writeFileSync(plistPath, plist, 'utf8');
-console.log('Patched Info.plist with CFBundleDisplayName=GymCoach and URL scheme gymcoach://');
+console.log('Patched Info.plist: UIStatusBarHidden=true, CFBundleDisplayName=UNIT-88, gymcoach://');
 
 if (fs.existsSync(iconSrc) && fs.existsSync(path.dirname(iconDst))) {
   fs.copyFileSync(iconSrc, iconDst);

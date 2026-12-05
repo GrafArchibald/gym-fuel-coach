@@ -1,9 +1,10 @@
 {
   "appId": "com.ruben.gymfuelcoach",
-  "appName": "GymCoach",
+  "appName": "UNIT-88",
   "webDir": "dist",
   "ios": {
-    "contentInset": "always",
-    "backgroundColor": "#000000"
+    "contentInset": "never",
+    "backgroundColor": "#000000",
+    "scrollEnabled": false
   }
 }
