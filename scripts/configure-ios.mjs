@@ -24,7 +24,11 @@ if (!fs.existsSync(plistPath)) {
 let plist = fs.readFileSync(plistPath, 'utf8');
 
 function setPlistKey(xml, key, valueTag) {
-  const re = new RegExp(`<key>${key}<\\/key>\\s*<[^>]+>(?:[^<]*<\\/[^>]+>)?`, 'm');
+  // Match either self-closing (<true/> / <false/>) OR paired (<string>...</string>)
+  const re = new RegExp(
+    `<key>${key}<\\/key>\\s*(?:<(?:true|false)\\/>|<string>[^<]*<\\/string>)`,
+    'm'
+  );
   if (re.test(xml)) {
     return xml.replace(re, `<key>${key}</key>\n\t${valueTag}`);
   }
@@ -59,7 +63,7 @@ if (!plist.includes('<string>gymcoach</string>')) {
 }
 
 fs.writeFileSync(plistPath, plist, 'utf8');
-console.log('Patched Info.plist: UIStatusBarHidden=true, CFBundleDisplayName=UNIT-88, gymcoach://');
+console.log('Patched Info.plist cleanly (idempotent): UIStatusBarHidden=true, UNIT-88, gymcoach://');
 
 if (fs.existsSync(iconSrc) && fs.existsSync(path.dirname(iconDst))) {
   fs.copyFileSync(iconSrc, iconDst);
