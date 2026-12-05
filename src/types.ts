@@ -194,6 +194,7 @@ export interface AppState {
   targets: MacroTargets;
   bodyWeightKg: number;
   theme: ThemeConfig;
+  savedCustomTheme: ThemeConfig | null;
   hideNutrition: boolean;
   foodSources: FoodSourceItem[];
   gymTime: string;

@@ -413,6 +413,7 @@ export function createInitialState(): AppState {
     },
     bodyWeightKg: 88,
     theme: { ...THEME_PRESETS['night-red'] },
+    savedCustomTheme: null,
     hideNutrition: false,
     foodSources: structuredClone(DEFAULT_FOOD_SOURCES),
     gymTime: '17:30',

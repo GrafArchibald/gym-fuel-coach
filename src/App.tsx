@@ -60,6 +60,7 @@ function loadState(): AppState {
       health,
       targets: { ...initial.targets, ...(parsed.targets || {}) },
       theme: { ...initial.theme, ...(parsed.theme || {}) },
+      savedCustomTheme: parsed.savedCustomTheme || null,
     };
   } catch {
     return initial;
@@ -471,10 +472,41 @@ export default function App() {
   };
 
   const updateCustomColor = (key: 'bg' | 'panel' | 'fg' | 'dim' | 'line', value: string) => {
+    setState((prev) => {
+      const nextTheme: ThemeConfig = { ...prev.theme, preset: 'custom', [key]: value };
+      return {
+        ...prev,
+        theme: nextTheme,
+        savedCustomTheme: prev.savedCustomTheme ? nextTheme : prev.savedCustomTheme,
+      };
+    });
+  };
+
+  const handleCustomThemeClick = () => {
+    setState((prev) => {
+      if (prev.savedCustomTheme) {
+        return {
+          ...prev,
+          theme: { ...prev.savedCustomTheme, preset: 'custom' },
+        };
+      }
+      const snapshot: ThemeConfig = { ...prev.theme, preset: 'custom' };
+      return {
+        ...prev,
+        theme: snapshot,
+        savedCustomTheme: snapshot,
+      };
+    });
+    flashStatus(state.savedCustomTheme ? 'CUSTOM PROFIL GELADEN' : 'CUSTOM PROFIL GESPEICHERT');
+  };
+
+  const resetCustomTheme = () => {
     setState((prev) => ({
       ...prev,
-      theme: { ...prev.theme, preset: 'custom', [key]: value },
+      savedCustomTheme: null,
+      theme: { ...THEME_PRESETS['night-red'], fontSizePx: prev.theme.fontSizePx },
     }));
+    flashStatus('CUSTOM PROFIL ZURUECKGESETZT');
   };
 
   const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
@@ -1509,6 +1541,21 @@ export default function App() {
                 >
                   GREEN
                 </button>
+                <button
+                  className={`c-btn ${state.theme.preset === 'custom' && state.savedCustomTheme ? 'active' : 'outline'}`}
+                  onClick={handleCustomThemeClick}
+                >
+                  {state.savedCustomTheme ? 'CUSTOM' : '+CUSTOM'}
+                </button>
+                {state.theme.preset === 'custom' && state.savedCustomTheme && (
+                  <button
+                    className="c-btn outline"
+                    title="Custom Profil zurücksetzen"
+                    onClick={resetCustomTheme}
+                  >
+                    X
+                  </button>
+                )}
               </div>
 
               <div className="color-row">
