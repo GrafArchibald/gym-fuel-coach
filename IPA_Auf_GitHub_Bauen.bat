@@ -1,14 +1,15 @@
 @echo off
 setlocal
+set "PATH=C:\Program Files\GitHub CLI;%LOCALAPPDATA%\Microsoft\WinGet\Links;%PATH%"
 cd /d "%~dp0"
 echo ======================================================
-echo   GymCoach - Automatischer SideStore .ipa Build
+echo   UNIT-88 / GymCoach - SideStore .ipa Build auf GitHub
 echo ======================================================
 echo.
 
 where gh >nul 2>nul
 if errorlevel 1 (
-  echo [Fehler] GitHub CLI ^(gh^) nicht gefunden. Bitte kurz Terminal neu starten.
+  echo [Fehler] GitHub CLI ^(gh^) nicht gefunden.
   pause
   exit /b 1
 )
@@ -16,7 +17,14 @@ if errorlevel 1 (
 gh auth status >nul 2>nul
 if errorlevel 1 (
   echo Einmaliger GitHub-Login im Browser wird gestartet...
+  echo Bitte den 8-stelligen Code im Browser bestaetigen!
+  echo.
   gh auth login --web -h github.com -p https
+  if errorlevel 1 (
+    echo [Fehler] GitHub-Login abgebrochen.
+    pause
+    exit /b 1
+  )
 )
 
 git remote get-url origin >nul 2>nul
@@ -26,12 +34,15 @@ if errorlevel 1 (
 ) else (
   echo Lade aktuelle Aenderungen auf GitHub hoch...
   git add -A
-  git commit -m "Update GymCoach" >nul 2>nul
+  git commit -m "Update UNIT-88" >nul 2>nul
   git push -u origin main
 )
 
 echo.
-echo Fertig! Der kostenlose GitHub-Mac baut jetzt in ca. 3-5 Min. deine GymCoach.ipa.
-echo Ich oeffne direkt die GitHub Actions Seite im Browser...
+echo ======================================================
+echo   FERTIG! Der kostenlose GitHub-Mac baut jetzt in ca.
+echo   3-5 Minuten deine fertige GymCoach.ipa fuer SideStore.
+echo   Ich oeffne jetzt die GitHub Actions Seite im Browser...
+echo ======================================================
 gh browse --actions
 pause
