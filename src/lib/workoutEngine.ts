@@ -1,4 +1,4 @@
-import { MUSCLE_META, getTodayISO } from '../data/defaultPlan';
+import { DEFAULT_MUSCLE_TARGETS, MUSCLE_META, getTodayISO } from '../data/defaultPlan';
 import type {
   HealthSnapshot,
   LoggedWorkout,
@@ -26,7 +26,8 @@ export function recommendWorkouts(
   templates: WorkoutTemplate[],
   history: LoggedWorkout[],
   healthToday: HealthSnapshot,
-  now: Date = new Date()
+  now: Date = new Date(),
+  muscleTargets: Partial<Record<MuscleGroup, number>> = DEFAULT_MUSCLE_TARGETS
 ): WorkoutEngineOutput {
   const nowMs = now.getTime();
   const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
@@ -116,12 +117,13 @@ export function recommendWorkouts(
     const idealHours = meta.isLarge ? 48 : 30;
     const recoveryPercent =
       hrs === null ? 100 : Math.min(100, Math.round((hrs / idealHours) * 100));
+    const target = muscleTargets[muscle] ?? 2.0;
     return {
       muscle,
       label: meta.label,
       isLarge: meta.isLarge,
       hits7d: Number(hits7d[muscle].toFixed(1)),
-      target: 2.0,
+      target,
       hoursSinceLast: hrs !== null ? Math.round(hrs) : null,
       recoveryPercent,
     };
@@ -139,11 +141,12 @@ export function recommendWorkouts(
       if (weight <= 0) continue;
 
       const meta = MUSCLE_META[muscle];
-      const deficit = Math.max(0, 2.0 - hits7d[muscle]);
+      const target = muscleTargets[muscle] ?? 2.0;
+      const deficit = Math.max(0, target - hits7d[muscle]);
       score += weight * deficit * (meta.isLarge ? 1.35 : 1.0);
 
-      if (weight >= 0.8 && hits7d[muscle] < 2.0) {
-        underTargetMuscles.push(`${meta.label} (${hits7d[muscle].toFixed(1)}/2X)`);
+      if (weight >= 0.8 && hits7d[muscle] < target) {
+        underTargetMuscles.push(`${meta.label} (${hits7d[muscle].toFixed(1)}/${target.toFixed(1)}X)`);
       }
 
       const hrs = hoursSinceLastHit[muscle];

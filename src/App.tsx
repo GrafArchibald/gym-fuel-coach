@@ -43,6 +43,7 @@ function loadState(): AppState {
         Array.isArray(parsed.templates) && parsed.templates.length > 0
           ? parsed.templates
           : initial.templates,
+      muscleTargets: { ...initial.muscleTargets, ...(parsed.muscleTargets || {}) },
       caffeineLogs: Array.isArray(parsed.caffeineLogs) ? parsed.caffeineLogs : [],
       alcoholLogs: Array.isArray(parsed.alcoholLogs) ? parsed.alcoholLogs : [],
       disciplineLogs: Array.isArray(parsed.disciplineLogs) ? parsed.disciplineLogs : [],
@@ -211,8 +212,15 @@ export default function App() {
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
   const engine = useMemo(
-    () => recommendWorkouts(state.templates, state.workoutHistory, state.health, now),
-    [state.templates, state.workoutHistory, state.health, now]
+    () =>
+      recommendWorkouts(
+        state.templates,
+        state.workoutHistory,
+        state.health,
+        now,
+        state.muscleTargets
+      ),
+    [state.templates, state.workoutHistory, state.health, now, state.muscleTargets]
   );
 
   const topRec = engine.recommendations[0];
@@ -987,7 +995,7 @@ export default function App() {
 
           <section className="module">
             <div className="module-head">
-              <span>7D LOAD MATRIX [TARGET 2.0X]</span>
+              <span>7D LOAD MATRIX [CUSTOM TARGETS]</span>
               <span>ROLLING</span>
             </div>
             <div className="module-body">
@@ -996,7 +1004,8 @@ export default function App() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84em' }}>
                     <span>{ms.label}</span>
                     <span>
-                      {ms.hits7d.toFixed(1)}/2.0X // {ms.hoursSinceLast === null ? 'READY' : `${ms.hoursSinceLast}H`}
+                      {ms.hits7d.toFixed(1)}/{ms.target.toFixed(1)}X //{' '}
+                      {ms.hoursSinceLast === null ? 'READY' : `${ms.hoursSinceLast}H`}
                     </span>
                   </div>
                   <SegmentedBar value={ms.hits7d} max={ms.target} />
@@ -1066,15 +1075,128 @@ export default function App() {
         </>
       )}
 
-      {/* ================= TAB 2B: TRAIN-EINSTELLUNGEN (FULL PLAN EDITOR) ================= */}
+      {/* ================= TAB 2B: TRAIN-EINSTELLUNGEN (TARGETS + FULL PLAN EDITOR) ================= */}
       {tab === 'train' && trainSettingsOpen && (
-        <section className="module">
-          <div className="module-head">
-            <span>TRAIN-EINSTELLUNGEN // PLAN</span>
-            <button className="c-btn outline" onClick={() => setTrainSettingsOpen(false)}>
-              &lt; ZURUECK
-            </button>
-          </div>
+        <>
+          <section className="module">
+            <div className="module-head">
+              <span>WOCHEN-TARGETS PRO MUSKEL</span>
+              <button className="c-btn outline" onClick={() => setTrainSettingsOpen(false)}>
+                &lt; ZURUECK
+              </button>
+            </div>
+            <div className="module-body">
+              <div className="btn-row">
+                <button
+                  className="c-btn outline"
+                  onClick={() =>
+                    setState((prev) => ({
+                      ...prev,
+                      muscleTargets: {
+                        chest: 2,
+                        shoulders: 2,
+                        back: 2,
+                        quads: 2,
+                        posterior_legs: 2,
+                        calves: 2,
+                        biceps: 2,
+                        triceps: 2,
+                        core: 2,
+                      },
+                    }))
+                  }
+                >
+                  ALLE 2.0X
+                </button>
+                <button
+                  className="c-btn outline"
+                  onClick={() =>
+                    setState((prev) => ({
+                      ...prev,
+                      muscleTargets: {
+                        chest: 2,
+                        shoulders: 2.5,
+                        back: 2,
+                        quads: 2,
+                        posterior_legs: 2,
+                        calves: 2.5,
+                        biceps: 2.5,
+                        triceps: 2.5,
+                        core: 2.5,
+                      },
+                    }))
+                  }
+                >
+                  GROSS 2X / KLEIN 2.5X
+                </button>
+              </div>
+
+              {(Object.keys(MUSCLE_META) as MuscleGroup[]).map((m) => {
+                const val = state.muscleTargets[m] ?? 2.0;
+                return (
+                  <div
+                    key={m}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '4px 0',
+                      borderBottom: '1px solid var(--line)',
+                    }}
+                  >
+                    <span>
+                      {MUSCLE_META[m].label}
+                      <span className="dim-text">
+                        {' '}
+                        [{MUSCLE_META[m].isLarge ? 'GROSS' : 'KLEIN'}]
+                      </span>
+                    </span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <button
+                        className="c-btn"
+                        style={{ padding: '2px 7px' }}
+                        onClick={() =>
+                          setState((prev) => ({
+                            ...prev,
+                            muscleTargets: {
+                              ...prev.muscleTargets,
+                              [m]: Math.max(0.5, Number((val - 0.5).toFixed(1))),
+                            },
+                          }))
+                        }
+                      >
+                        -
+                      </button>
+                      <span style={{ minWidth: 38, textAlign: 'center', fontWeight: 700 }}>
+                        {val.toFixed(1)}X
+                      </span>
+                      <button
+                        className="c-btn"
+                        style={{ padding: '2px 7px' }}
+                        onClick={() =>
+                          setState((prev) => ({
+                            ...prev,
+                            muscleTargets: {
+                              ...prev.muscleTargets,
+                              [m]: Math.min(4.0, Number((val + 0.5).toFixed(1))),
+                            },
+                          }))
+                        }
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="module">
+            <div className="module-head">
+              <span>TRAIN-EINSTELLUNGEN // PLAN</span>
+              <span>EDITOR</span>
+            </div>
           <div className="module-body">
             <div className="btn-row">
               {state.templates.map((t) => (
@@ -1199,6 +1321,7 @@ export default function App() {
             </form>
           </div>
         </section>
+        </>
       )}
 
       {/* ================= TAB 3: RATION (AUTO-SYNCED ONLY + TARGETS + CUSTOM FOOD DB) ================= */}

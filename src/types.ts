@@ -181,6 +181,7 @@ export interface DailyMealPlanResult {
 
 export interface AppState {
   templates: WorkoutTemplate[];
+  muscleTargets: Record<MuscleGroup, number>;
   workoutHistory: LoggedWorkout[];
   meals: MealEntry[];
   caffeineLogs: CaffeineEntry[];

@@ -383,10 +383,23 @@ export function getTodayISO(date = new Date()): string {
   return `${y}-${m}-${d}`;
 }
 
+export const DEFAULT_MUSCLE_TARGETS: Record<MuscleGroup, number> = {
+  chest: 2.0,
+  shoulders: 2.0,
+  back: 2.0,
+  quads: 2.0,
+  posterior_legs: 2.0,
+  calves: 2.0,
+  biceps: 2.0,
+  triceps: 2.0,
+  core: 2.0,
+};
+
 export function createInitialState(): AppState {
   const nowIso = new Date().toISOString();
   return {
     templates: structuredClone(DEFAULT_TEMPLATES),
+    muscleTargets: { ...DEFAULT_MUSCLE_TARGETS },
     workoutHistory: [],
     meals: [],
     caffeineLogs: [],
