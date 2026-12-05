@@ -529,17 +529,18 @@ export default function App() {
             <div className="module-body">
               <div className="dial-wrap">
                 <div className="dial-readout-row">
-                  <div>
-                    <div className="dim-text">DEPLOY TIME [30M STEP]</div>
-                    <div className="dial-time-big">
-                      {state.isRestDay ? 'OFF // REST' : formatHHMM(currentGymMins)}
-                    </div>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                    <span className="dim-text">DEPLOY:</span>
+                    <span className="dial-time-big">
+                      {state.isRestDay ? 'OFF' : formatHHMM(currentGymMins)}
+                    </span>
                   </div>
                   <button
-                    className={`c-btn ${state.isRestDay ? 'active' : 'outline'}`}
+                    className={`c-btn ${state.isRestDay ? 'active' : ''}`}
+                    style={{ padding: '2px 6px', fontSize: '0.75em' }}
                     onClick={() => setState((prev) => ({ ...prev, isRestDay: !prev.isRestDay }))}
                   >
-                    {state.isRestDay ? 'GYM AN' : 'REST'}
+                    {state.isRestDay ? 'ON' : 'REST'}
                   </button>
                 </div>
 
@@ -556,7 +557,8 @@ export default function App() {
                   </div>
                   <input
                     type="range"
-                    className="dial-range"
+                    aria-label="Gym Uhrzeit"
+                    className="dial-range-invisible"
                     min={dialMin}
                     max={dialMax}
                     step={30}
@@ -570,13 +572,6 @@ export default function App() {
                       }));
                     }}
                   />
-                  <div className="dial-scale-labels">
-                    <span>06:00</span>
-                    <span>10:00</span>
-                    <span>14:00</span>
-                    <span>18:00</span>
-                    <span>23:00</span>
-                  </div>
                 </div>
               </div>
 
