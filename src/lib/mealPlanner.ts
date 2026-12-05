@@ -50,11 +50,10 @@ export function buildDailyMealPlan(input: MealPlanInput): DailyMealPlanResult {
     mealsToday,
     targets,
     activeKcalToday = 0,
-    selectedWorkoutTitle = 'Training',
+    selectedWorkoutTitle = 'SESSION',
     selectedWorkoutId = 'push',
   } = input;
 
-  // Optional active kcal bonus (adds 50% of active kcal above 300 baseline)
   const bonusKcal =
     targets.addActiveKcalBonus && activeKcalToday > 300
       ? Math.round((activeKcalToday - 300) * 0.5)
@@ -98,27 +97,27 @@ export function buildDailyMealPlan(input: MealPlanInput): DailyMealPlanResult {
     const minsToGym = gymMinutes - nowMinutes;
     const recentSolidPreMeal = sortedMeals.some((m) => {
       const t = parseHHMM(m.time);
-      return m.kcal >= 400 && t >= gymMinutes - 190 && t <= gymMinutes - 45;
+      return m.kcal >= 350 && t >= gymMinutes - 190 && t <= gymMinutes - 45;
     });
 
     if (!hasEatenToday && minsToGym > 0 && minsToGym <= 80) {
       urgentBanner = {
         level: 'urgent',
-        title: `Gym in ${minsToGym} Min. auf nüchternen Magen!`,
+        title: `DEPLOYMENT IN ${minsToGym} MIN // NUCHTERN`,
         message:
-          'Iss jetzt sofort 35–50 g schnelle Carbs + leichtes Protein (z. B. Banane + Whey oder Reiswaffeln mit Honig), möglichst wenig Fett.',
+          'SOFORT 35-50G SCHNELLE CARBS + VEGAN-PROTEIN (BANANE / REISWAFFELN + AGAVENSIRUP + SOJA/ERBSEN-SHAKE), KAUM FETT.',
       };
     } else if (!hasEatenToday && minsToGym > 80) {
       urgentBanner = {
         level: 'info',
-        title: 'Heute noch nichts gegessen (0 kcal)',
-        message: `Dein Essens-Zeitplan wurde automatisch rückwärts von deiner Gym-Zeit (${formatHHMM(gymMinutes)} Uhr) geplant.`,
+        title: '0 KCAL SYNCED // RATIONEN GEPLANT',
+        message: `VEGANER RATION-ZEITPLAN RUECKWAERTS AB ${formatHHMM(gymMinutes)} UHR BERECHNET.`,
       };
     } else if (recentSolidPreMeal && minsToGym > 0) {
       urgentBanner = {
         level: 'good',
-        title: 'Pre-Workout-Fenster bereits gut abgedeckt',
-        message: `Deine Mahlzeit um ${lastMeal?.time} Uhr liefert dir Energie fürs Gym um ${formatHHMM(gymMinutes)} Uhr.`,
+        title: 'PRE-WINDOW GELADEN',
+        message: `LETZTE RATION UM ${lastMeal?.time} DECKT STARTZEIT ${formatHHMM(gymMinutes)} AB.`,
       };
     } else if (
       hasEatenToday &&
@@ -129,29 +128,28 @@ export function buildDailyMealPlan(input: MealPlanInput): DailyMealPlanResult {
     ) {
       urgentBanner = {
         level: 'urgent',
-        title: `Letzte Mahlzeit über 4 Std. her`,
-        message:
-          'Schnapp dir jetzt noch schnell eine Banane, Datteln oder einen Shake vor dem Training.',
+        title: 'LETZTE RATION > 4 STD. HER',
+        message: 'JETZT SCHNELLE VEGANE CARBS (BANANE / DATTELN / SHAKE) VOR EINSATZ.',
       };
     }
   } else if (!hasEatenToday) {
     urgentBanner = {
       level: 'info',
-      title: 'Ruhetag – Fokus auf Protein & Regeneration',
-      message: 'Heute noch 0 kcal erfasst. Verteile dein Protein entspannt auf 2–3 Mahlzeiten.',
+      title: 'REST DAY // RECOVERY RATION',
+      message: '0 KCAL SYNCED. VEGANES PROTEIN AUF 2-3 FENSTER VERTEILEN.',
     };
   }
 
   const timeline: PlannedMealSlot[] = sortedMeals.map((m) => ({
     id: `eaten-${m.id}`,
     time: m.time,
-    title: m.label || 'Gegessene Mahlzeit',
+    title: m.label || 'SYNCED RATION',
     type: 'eaten',
     kcal: Math.round(m.kcal),
     protein: Math.round(m.protein),
     carbs: Math.round(m.carbs),
     fat: Math.round(m.fat),
-    suggestion: m.source === 'apple_health' ? 'Aus Apple Health / Yazio synchronisiert' : 'Manuell eingetragen',
+    suggestion: 'AUTO-SYNC VIA YAZIO / APPLE HEALTH',
   }));
 
   const rawSlots: RawSlot[] = [];
@@ -161,61 +159,61 @@ export function buildDailyMealPlan(input: MealPlanInput): DailyMealPlanResult {
     const minsToGym = gymMinutes - nowMinutes;
     const recentSolidPreMeal = sortedMeals.some((m) => {
       const t = parseHHMM(m.time);
-      return m.kcal >= 450 && t >= gymMinutes - 180 && t <= gymMinutes - 45;
+      return m.kcal >= 400 && t >= gymMinutes - 180 && t <= gymMinutes - 45;
     });
 
-    if (minsToGym >= 330 && remaining.kcal >= 1100) {
+    if (minsToGym >= 330 && remaining.kcal >= 1000) {
       rawSlots.push({
         id: 'plan-base',
         minutes: nowMinutes + 45,
-        title: nowMinutes < 11 * 60 ? 'Frühstück / Basis-Mahlzeit' : 'Mittagessen / Basis',
+        title: 'BASIS-RATION [VEGAN]',
         type: 'meal',
         kcalShare: 0.28,
         proteinShare: 0.28,
-        carbsShare: 0.25,
-        fatShare: 0.35,
-        suggestion: 'Haferflocken + Skyr/Whey + Beeren oder Eier + Vollkornbrot',
+        carbsShare: 0.26,
+        fatShare: 0.34,
+        suggestion: 'HAFERFLOCKEN + SOJA-SKYR + ERBSEN/SOJA-PROTEIN + BEEREN',
       });
     }
 
-    if (minsToGym >= 200 && !recentSolidPreMeal && remaining.kcal >= 400) {
+    if (minsToGym >= 200 && !recentSolidPreMeal && remaining.kcal >= 380) {
       rawSlots.push({
         id: 'plan-pre-main',
         minutes: gymMinutes - 150,
-        title: 'Pre-Workout Hauptmahlzeit',
+        title: 'PRE-OPS HAUPTRATION [VEGAN]',
         type: 'pre_meal',
         kcalShare: 0.34,
         proteinShare: 0.3,
         carbsShare: 0.38,
-        fatShare: 0.22,
+        fatShare: 0.2,
         suggestion: isHeavyDay
-          ? 'Reis/Pasta + Hähnchen/Tofu + wenig Öl (gut verdaulich für Power)'
-          : 'Reis + mageres Protein + Gemüse, moderates Fett',
+          ? 'REIS / PASTA + TOFU / SEITAN + WENIG OEL (MAX POWER)'
+          : 'REIS + RAEUCHERTOFU / SOJA-SCHNITZEL + GEMUESE',
       });
-      if (remaining.kcal >= 700) {
+      if (remaining.kcal >= 650) {
         rawSlots.push({
           id: 'plan-pre-snack',
           minutes: gymMinutes - 45,
-          title: 'Pre-Workout Snack (Quick Carbs)',
+          title: 'PRE-OPS BOOSTER [QUICK CARBS]',
           type: 'pre_snack',
           kcalShare: 0.12,
           proteinShare: 0.08,
           carbsShare: 0.18,
           fatShare: 0.04,
-          suggestion: '1–2 Bananen oder Reiswaffeln + Honig + Prise Salz & Wasser',
+          suggestion: 'BANANE / REISWAFFELN + DATTELN / AGAVENSIRUP + SALZ + WASSER',
         });
       }
-    } else if (minsToGym >= 85 && !recentSolidPreMeal && remaining.kcal >= 250) {
+    } else if (minsToGym >= 85 && !recentSolidPreMeal && remaining.kcal >= 220) {
       rawSlots.push({
         id: 'plan-pre-light',
         minutes: Math.max(nowMinutes + 10, gymMinutes - 105),
-        title: 'Leichte Pre-Workout Mahlzeit',
+        title: 'PRE-OPS LIGHT [VEGAN]',
         type: 'pre_meal',
         kcalShare: 0.3,
-        proteinShare: 0.25,
+        proteinShare: 0.26,
         carbsShare: 0.38,
-        fatShare: 0.12,
-        suggestion: 'Reispudding / Toast + Whey oder Skyr + Banane (fettarm, liegt nicht schwer)',
+        fatShare: 0.1,
+        suggestion: 'REISPUDDING / TOAST + VEGAN-PROTEIN ODER SOJA-SKYR + BANANE (FETTARM)',
       });
     } else if (
       minsToGym >= 15 &&
@@ -226,70 +224,68 @@ export function buildDailyMealPlan(input: MealPlanInput): DailyMealPlanResult {
       rawSlots.push({
         id: 'plan-pre-urgent',
         minutes: nowMinutes + 5,
-        title: 'Sofortiger Pre-Gym Booster',
+        title: 'SOFORT-BOOSTER [PRE-OPS]',
         type: 'urgent_pre',
         kcalShare: 0.16,
-        proteinShare: 0.15,
+        proteinShare: 0.16,
         carbsShare: 0.24,
         fatShare: 0.03,
-        suggestion: 'Banane / 3 Reiswaffeln + Honig + Whey-Shake mit Wasser',
+        suggestion: 'BANANE / 3 REISWAFFELN + VEGAN-PROTEIN-SHAKE MIT WASSER',
       });
     }
 
-    // Gym slot
     timeline.push({
       id: 'slot-gym',
       time: formatHHMM(gymMinutes),
       endTime: formatHHMM(gymMinutes + 75),
-      title: `Gym: ${selectedWorkoutTitle}`,
+      title: `OPS WINDOW: ${selectedWorkoutTitle}`,
       type: 'gym',
       kcal: 0,
       protein: 0,
       carbs: 0,
       fat: 0,
-      suggestion: '750–1000 ml Wasser + Elektrolyte während dem Training',
+      suggestion: '750-1000 ML WASSER + ELEKTROLYTE',
     });
 
     const postMinutes = minsToGym < -60 ? Math.max(nowMinutes + 15, gymMinutes + 90) : gymMinutes + 95;
-    if (remaining.kcal >= 200) {
-      const hasRoomForDinner = postMinutes + 165 <= 1320 && remaining.kcal >= 900;
+    if (remaining.kcal >= 180) {
+      const hasRoomForDinner = postMinutes + 165 <= 1320 && remaining.kcal >= 800;
       rawSlots.push({
         id: 'plan-post',
         minutes: Math.min(1320, postMinutes),
-        title: 'Post-Workout Mahlzeit',
+        title: 'POST-OPS RECOVERY [VEGAN]',
         type: 'post_meal',
         kcalShare: hasRoomForDinner ? 0.38 : 0.6,
-        proteinShare: hasRoomForDinner ? 0.42 : 0.6,
+        proteinShare: hasRoomForDinner ? 0.44 : 0.62,
         carbsShare: hasRoomForDinner ? 0.44 : 0.6,
-        fatShare: hasRoomForDinner ? 0.28 : 0.5,
-        suggestion: 'Viel Protein + komplexe Carbs (z. B. Hähnchen/Lachs + Reis/Kartoffeln)',
+        fatShare: hasRoomForDinner ? 0.26 : 0.5,
+        suggestion: 'SOJA-GRANULAT / SEITAN / TOFU + REIS ODER LINSENPASTA (HIGH PROTEIN)',
       });
 
       if (hasRoomForDinner) {
         rawSlots.push({
           id: 'plan-dinner',
           minutes: Math.min(1320, postMinutes + 180),
-          title: 'Abendessen / Tagesabschluss',
+          title: 'NACHT-RATION [VEGAN]',
           type: 'meal',
           kcalShare: 0.25,
-          proteinShare: 0.28,
+          proteinShare: 0.3,
           carbsShare: 0.18,
           fatShare: 0.38,
-          suggestion: 'Magerquark / Skyr Bowl + Nüsse oder Eier-Omelett für Nacht-Protein',
+          suggestion: 'SOJA-QUARK + VEGAN-PROTEIN + LEINSAMEN / WALNUESSE',
         });
       }
     }
   } else if (remaining.kcal >= 150) {
-    // Rest day distribution
     const endDay = Math.max(nowMinutes + 120, 20 * 60 + 30);
     const span = Math.max(60, endDay - (nowMinutes + 30));
-    const mealCount = remaining.kcal >= 1400 && span >= 300 ? 3 : remaining.kcal >= 650 && span >= 150 ? 2 : 1;
+    const mealCount = remaining.kcal >= 1200 && span >= 300 ? 3 : remaining.kcal >= 600 && span >= 150 ? 2 : 1;
     const labels =
       mealCount === 3
-        ? ['Nächste Mahlzeit', 'Nachmittags-Meal', 'Abendessen']
+        ? ['RATION 01 [VEGAN]', 'RATION 02 [VEGAN]', 'RATION 03 [VEGAN]']
         : mealCount === 2
-          ? ['Nächste Hauptmahlzeit', 'Abendessen']
-          : ['Rest-Mahlzeit heute'];
+          ? ['RATION 01 [VEGAN]', 'RATION 02 [VEGAN]']
+          : ['REST-RATION [VEGAN]'];
 
     for (let i = 0; i < mealCount; i++) {
       const t = nowMinutes + 30 + Math.round((span / Math.max(1, mealCount - 1)) * i);
@@ -302,12 +298,11 @@ export function buildDailyMealPlan(input: MealPlanInput): DailyMealPlanResult {
         proteinShare: 1 / mealCount,
         carbsShare: 1 / mealCount,
         fatShare: 1 / mealCount,
-        suggestion: 'Ausgewogen: Proteinquelle + Gemüse + komplexe Carbs/gesunde Fette',
+        suggestion: 'TOFU / SEITAN / SOJA-SKYR + GEMUESE + KOMPLEXE CARBS',
       });
     }
   }
 
-  // Normalize shares so planned meal slots sum accurately to remaining macros
   if (rawSlots.length > 0 && remaining.kcal > 0) {
     const sumK = rawSlots.reduce((s, r) => s + r.kcalShare, 0) || 1;
     const sumP = rawSlots.reduce((s, r) => s + r.proteinShare, 0) || 1;

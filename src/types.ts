@@ -4,6 +4,7 @@ export type MuscleGroup =
   | 'back'
   | 'quads'
   | 'posterior_legs'
+  | 'calves'
   | 'biceps'
   | 'triceps'
   | 'core';
@@ -35,6 +36,7 @@ export interface WorkoutTemplate {
   shortTitle: string;
   subtitle: string;
   muscleWeights: Partial<Record<MuscleGroup, number>>;
+  extraMuscleOptions: MuscleGroup[];
   exercises: ExerciseItem[];
 }
 
@@ -43,9 +45,8 @@ export interface LoggedWorkout {
   workoutId: string;
   workoutTitle: string;
   completedAt: string;
-  includedOptional?: boolean;
-  durationMinutes?: number;
-  notes?: string;
+  completedExercises?: string[];
+  extraMuscles?: MuscleGroup[];
 }
 
 export interface MealEntry {
@@ -60,12 +61,40 @@ export interface MealEntry {
   source: 'apple_health' | 'manual';
 }
 
+export interface CaffeineEntry {
+  id: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  mg: number;
+  label: string;
+  timestamp?: string; // ISO
+}
+
+export interface AlcoholEntry {
+  id: string;
+  timestamp: string; // ISO
+  glasses: number;
+}
+
+export interface DisciplineEntry {
+  id: string;
+  timestamp: string; // ISO
+}
+
+export interface SleepRecord {
+  date: string; // YYYY-MM-DD
+  score: number; // 0-100 Google Health Sleep Score
+  hours: number;
+  source: 'google_health' | 'sync';
+}
+
 export interface HealthSnapshot {
   date: string;
   syncedAt?: string;
   steps: number;
   activeKcal: number;
   sleepHours: number;
+  sleepScore?: number;
   restingHr?: number;
   cardioMinutes: number;
   activities: string[];
@@ -137,6 +166,12 @@ export interface AppState {
   templates: WorkoutTemplate[];
   workoutHistory: LoggedWorkout[];
   meals: MealEntry[];
+  caffeineLogs: CaffeineEntry[];
+  alcoholLogs: AlcoholEntry[];
+  alcoholStartAt: string;
+  disciplineLogs: DisciplineEntry[];
+  disciplineStartAt: string;
+  sleepLogs: SleepRecord[];
   health: HealthSnapshot;
   targets: MacroTargets;
   bodyWeightKg: number;
@@ -144,5 +179,6 @@ export interface AppState {
   gymTime: string;
   isRestDay: boolean;
   selectedWorkoutId: string | null;
-  activeSessionChecks: Record<string, boolean[]>;
+  checkedExercises: Record<string, boolean>;
+  checkedExtraMuscles: MuscleGroup[];
 }

@@ -6,6 +6,7 @@ export const MUSCLE_META: Record<MuscleGroup, { label: string; isLarge: boolean 
   back: { label: 'RUECKEN', isLarge: true },
   quads: { label: 'QUADS', isLarge: true },
   posterior_legs: { label: 'HAMS/GLUTES', isLarge: true },
+  calves: { label: 'WADEN', isLarge: false },
   biceps: { label: 'BIZEPS', isLarge: false },
   triceps: { label: 'TRIZEPS', isLarge: false },
   core: { label: 'CORE', isLarge: false },
@@ -54,13 +55,15 @@ export function parseSetProgression(sets: number, weightSpec: string, repsSpec: 
   const cleanWeight = weightSpec.replace(/\s*\(.*?\)\s*/g, '').replace(/kg/gi, '').trim();
   const cleanReps = repsSpec.trim();
 
-  const wParts = cleanWeight.includes('-') && /^\d/.test(cleanWeight)
-    ? cleanWeight.split('-').map((s) => s.trim()).filter(Boolean)
-    : [weightSpec.trim()];
+  const wParts =
+    cleanWeight.includes('-') && /^\d/.test(cleanWeight)
+      ? cleanWeight.split('-').map((s) => s.trim()).filter(Boolean)
+      : [weightSpec.trim()];
 
-  const rParts = cleanReps.includes('-') && /^\d+(-\d+){2,}$/.test(cleanReps)
-    ? cleanReps.split('-').map((s) => s.trim()).filter(Boolean)
-    : [cleanReps];
+  const rParts =
+    cleanReps.includes('-') && /^\d+(-\d+){2,}$/.test(cleanReps)
+      ? cleanReps.split('-').map((s) => s.trim()).filter(Boolean)
+      : [cleanReps];
 
   const count = Math.max(1, sets);
   const result: SetSpec[] = [];
@@ -87,8 +90,9 @@ export const DEFAULT_TEMPLATES: WorkoutTemplate[] = [
       chest: 1.0,
       shoulders: 1.0,
       triceps: 0.5,
-      biceps: 0.5,
+      biceps: 0.35,
     },
+    extraMuscleOptions: ['biceps', 'triceps', 'core'],
     exercises: [
       {
         id: 'push-1',
@@ -129,7 +133,6 @@ export const DEFAULT_TEMPLATES: WorkoutTemplate[] = [
         weight: '30-40-35',
         setPlan: parseSetProgression(3, '30-40-35', '12'),
         tag: 'variante',
-        note: 'VARIANTE JE NACH TAG',
       },
       {
         id: 'push-5',
@@ -139,7 +142,6 @@ export const DEFAULT_TEMPLATES: WorkoutTemplate[] = [
         weight: '18-20',
         setPlan: parseSetProgression(3, '18-20-20', '12'),
         tag: 'optional',
-        note: 'OPTIONAL',
       },
       {
         id: 'push-6',
@@ -149,7 +151,6 @@ export const DEFAULT_TEMPLATES: WorkoutTemplate[] = [
         weight: 'BW',
         setPlan: parseSetProgression(2, 'BW', '25'),
         tag: 'optional',
-        note: 'OPTIONAL',
       },
     ],
   },
@@ -164,6 +165,7 @@ export const DEFAULT_TEMPLATES: WorkoutTemplate[] = [
       biceps: 0.6,
       posterior_legs: 0.35,
     },
+    extraMuscleOptions: ['triceps', 'biceps', 'core'],
     exercises: [
       {
         id: 'pull-1',
@@ -233,6 +235,7 @@ export const DEFAULT_TEMPLATES: WorkoutTemplate[] = [
       posterior_legs: 1.0,
       core: 0.3,
     },
+    extraMuscleOptions: ['calves', 'core'],
     exercises: [
       {
         id: 'legs-1',
@@ -291,6 +294,7 @@ export const DEFAULT_TEMPLATES: WorkoutTemplate[] = [
       triceps: 1.0,
       biceps: 1.0,
     },
+    extraMuscleOptions: ['calves', 'shoulders'],
     exercises: [
       {
         id: 'arms-1',
@@ -338,7 +342,6 @@ export const DEFAULT_TEMPLATES: WorkoutTemplate[] = [
         weight: 'EZ 30KG / KH 18KG',
         setPlan: parseSetProgression(3, 'EZ 30KG', '15'),
         tag: 'variante',
-        note: 'VARIIERE EZ-BAR ODER KH',
       },
       {
         id: 'arms-6',
@@ -369,10 +372,17 @@ export function getTodayISO(date = new Date()): string {
 }
 
 export function createInitialState(): AppState {
+  const nowIso = new Date().toISOString();
   return {
     templates: structuredClone(DEFAULT_TEMPLATES),
     workoutHistory: [],
     meals: [],
+    caffeineLogs: [],
+    alcoholLogs: [],
+    alcoholStartAt: nowIso,
+    disciplineLogs: [],
+    disciplineStartAt: nowIso,
+    sleepLogs: [],
     health: {
       date: getTodayISO(),
       steps: 0,
@@ -393,6 +403,7 @@ export function createInitialState(): AppState {
     gymTime: '17:30',
     isRestDay: false,
     selectedWorkoutId: null,
-    activeSessionChecks: {},
+    checkedExercises: {},
+    checkedExtraMuscles: [],
   };
 }

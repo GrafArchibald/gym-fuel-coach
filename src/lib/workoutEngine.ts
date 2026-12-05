@@ -41,6 +41,7 @@ export function recommendWorkouts(
     back: 0,
     quads: 0,
     posterior_legs: 0,
+    calves: 0,
     biceps: 0,
     triceps: 0,
     core: 0,
@@ -52,6 +53,7 @@ export function recommendWorkouts(
     back: null,
     quads: null,
     posterior_legs: null,
+    calves: null,
     biceps: null,
     triceps: null,
     core: null,
@@ -75,21 +77,34 @@ export function recommendWorkouts(
     }
 
     const tmpl = templateMap.get(entry.workoutId);
-    if (!tmpl) continue;
+    if (tmpl) {
+      for (const [mKey, rawWeight] of Object.entries(tmpl.muscleWeights)) {
+        const muscle = mKey as MuscleGroup;
+        const weight = rawWeight ?? 0;
+        if (weight <= 0) continue;
 
-    for (const [mKey, rawWeight] of Object.entries(tmpl.muscleWeights)) {
-      const muscle = mKey as MuscleGroup;
-      const weight = rawWeight ?? 0;
-      if (weight <= 0) continue;
-
-      if (nowMs - tMs <= sevenDaysMs) {
-        hits7d[muscle] = Number((hits7d[muscle] + weight).toFixed(2));
+        if (nowMs - tMs <= sevenDaysMs) {
+          hits7d[muscle] = Number((hits7d[muscle] + weight).toFixed(2));
+        }
+        if (weight >= 0.5) {
+          const prev = hoursSinceLastHit[muscle];
+          if (prev === null || hoursAgo < prev) {
+            hoursSinceLastHit[muscle] = hoursAgo;
+          }
+        }
       }
+    }
 
-      if (weight >= 0.5) {
-        const prev = hoursSinceLastHit[muscle];
+    // Count checked extra muscles (e.g. Waden on Beine, Bizeps/Trizeps on Push/Pull)
+    if (Array.isArray(entry.extraMuscles)) {
+      for (const extraM of entry.extraMuscles) {
+        if (hits7d[extraM] === undefined) continue;
+        if (nowMs - tMs <= sevenDaysMs) {
+          hits7d[extraM] = Number((hits7d[extraM] + 0.8).toFixed(2));
+        }
+        const prev = hoursSinceLastHit[extraM];
         if (prev === null || hoursAgo < prev) {
-          hoursSinceLastHit[muscle] = hoursAgo;
+          hoursSinceLastHit[extraM] = hoursAgo;
         }
       }
     }
@@ -128,7 +143,7 @@ export function recommendWorkouts(
       score += weight * deficit * (meta.isLarge ? 1.35 : 1.0);
 
       if (weight >= 0.8 && hits7d[muscle] < 2.0) {
-        underTargetMuscles.push(`${meta.label} (${hits7d[muscle].toFixed(1)}/2×)`);
+        underTargetMuscles.push(`${meta.label} (${hits7d[muscle].toFixed(1)}/2X)`);
       }
 
       const hrs = hoursSinceLastHit[muscle];
@@ -137,16 +152,16 @@ export function recommendWorkouts(
           if (hrs < 24) {
             score -= 10.0;
             needsRecovery = true;
-            reasons.push(`${meta.label} erst vor ${Math.round(hrs)} Std. trainiert`);
+            reasons.push(`${meta.label} VOR ${Math.round(hrs)}H BELASTET`);
           } else if (hrs < 44) {
             score -= 4.0;
-            reasons.push(`${meta.label} noch in Regeneration (${Math.round(hrs)} Std.)`);
+            reasons.push(`${meta.label} IN REGENERATION (${Math.round(hrs)}H)`);
           }
         } else if (!meta.isLarge && weight >= 0.8) {
           if (hrs < 18) {
             score -= 6.0;
             needsRecovery = true;
-            reasons.push(`${meta.label} erst vor ${Math.round(hrs)} Std. belastet`);
+            reasons.push(`${meta.label} VOR ${Math.round(hrs)}H BELASTET`);
           } else if (hrs < 30) {
             score -= 2.0;
           }
@@ -155,30 +170,29 @@ export function recommendWorkouts(
     }
 
     if (underTargetMuscles.length > 0) {
-      reasons.unshift(`Wochenziel offen: ${underTargetMuscles.slice(0, 2).join(', ')}`);
+      reasons.unshift(`ZIEL OFFEN: ${underTargetMuscles.slice(0, 2).join(', ')}`);
     }
 
     const lastDoneHours = lastDoneByWorkout.get(workout.id);
     if (lastDoneHours === undefined) {
       score += SEQUENCE_BONUS[workout.id] ?? 1.0;
-      reasons.push('Diese Woche noch nicht absolviert');
+      reasons.push('DIESE WOCHE NOCH NICHT ABSOLVIERT');
     } else {
       const daysAgo = lastDoneHours / 24;
       score += Math.min(2.5, daysAgo * 0.35);
       if (daysAgo >= 3) {
-        reasons.push(`Letztes Mal vor ${Math.round(daysAgo)} Tagen`);
+        reasons.push(`LETZTE SESSION VOR ${Math.round(daysAgo)} TAGEN`);
       }
     }
 
-    // Health / Activity context modifiers
     if (workout.id === 'legs') {
       if (healthToday.steps >= 15000 || healthToday.cardioMinutes >= 40) {
         score -= 2.2;
-        reasons.push('Hohe Schritt-/Cardio-Belastung heute – Oberkörper frischer');
+        reasons.push('HOHE SCHRITT-/CARDIO-LAST HEUTE');
       }
       if (healthToday.sleepHours > 0 && healthToday.sleepHours < 5.5) {
         score -= 1.5;
-        reasons.push('Kurzer Schlaf (< 5,5 Std.) – schwere Beine heute gedrosselt');
+        reasons.push('KURZER SCHLAF (<5.5H) // BEINE GEDROSSELT');
       }
     }
 
