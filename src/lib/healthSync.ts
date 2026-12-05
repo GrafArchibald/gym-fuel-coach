@@ -192,7 +192,11 @@ export function parseHealthSyncPayload(rawInput: string, todayStr = getTodayISO(
   if (payloadObj.sleepHours !== undefined) health.sleepHours = Number(Number(payloadObj.sleepHours || 0).toFixed(1));
   if (payloadObj.sleepScore !== undefined) health.sleepScore = Math.round(Number(payloadObj.sleepScore) || 0);
   if (payloadObj.restingHr !== undefined) health.restingHr = Math.round(Number(payloadObj.restingHr) || 0);
-  if (payloadObj.cardioMinutes !== undefined) health.cardioMinutes = Math.round(Number(payloadObj.cardioMinutes) || 0);
+  if (payloadObj.cardioMinutes !== undefined || payloadObj.activeMinutes !== undefined || payloadObj.activeZoneMinutes !== undefined) {
+    health.cardioMinutes = Math.round(
+      Number(payloadObj.cardioMinutes ?? payloadObj.activeMinutes ?? payloadObj.activeZoneMinutes ?? 0) || 0
+    );
+  }
   if (Array.isArray(payloadObj.activities)) {
     health.activities = payloadObj.activities.map(String);
   } else if (Array.isArray(payloadObj.workouts)) {

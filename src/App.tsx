@@ -131,6 +131,32 @@ export default function App() {
   const [foodC, setFoodC] = useState('');
   const [foodF, setFoodF] = useState('');
 
+  // Quick Cardio check-off mode in TRAIN
+  const [cardioMode, setCardioMode] = useState(false);
+  const [cardioType, setCardioType] = useState('LAUFEN');
+  const [cardioDurationMin, setCardioDurationMin] = useState('30');
+
+  const logCardioSession = () => {
+    const mins = Math.max(1, Number(cardioDurationMin) || 30);
+    setState((prev) => ({
+      ...prev,
+      health: {
+        ...prev.health,
+        cardioMinutes: prev.health.cardioMinutes + mins,
+      },
+      workoutHistory: [
+        {
+          id: `cardio-${Date.now()}`,
+          workoutId: 'cardio',
+          workoutTitle: `CARDIO [${cardioType} ${mins}M]`,
+          completedAt: new Date().toISOString(),
+        },
+        ...prev.workoutHistory,
+      ],
+    }));
+    setCardioMode(false);
+    flashStatus(`CARDIO LOGGED: ${cardioType} (${mins} MIN)`);
+  };
   // TRAIN plan editor sub-page
   const [trainSettingsOpen, setTrainSettingsOpen] = useState(false);
   const [editExName, setEditExName] = useState('');
@@ -915,19 +941,86 @@ export default function App() {
                 {state.templates.map((t) => (
                   <button
                     key={t.id}
-                    className={`c-btn ${activeWorkout.id === t.id ? 'active' : ''}`}
-                    onClick={() =>
+                    className={`c-btn ${!cardioMode && activeWorkout.id === t.id ? 'active' : ''}`}
+                    onClick={() => {
+                      setCardioMode(false);
                       setState((prev) => ({
                         ...prev,
                         selectedWorkoutId: t.id,
                         checkedExtraMuscles: [],
-                      }))
-                    }
+                      }));
+                    }}
                   >
                     {t.shortTitle}
                   </button>
                 ))}
+                <button
+                  className={`c-btn ${cardioMode ? 'active' : 'outline'}`}
+                  onClick={() => setCardioMode((v) => !v)}
+                >
+                  CARDIO
+                </button>
               </div>
+
+              {cardioMode ? (
+                <div style={{ marginTop: 6 }}>
+                  <div className="lcd-grid-4" style={{ marginBottom: 8 }}>
+                    <div className="lcd-cell">
+                      <span className="lcd-lbl">AKTIV-MIN</span>
+                      <span className="lcd-val">{state.health.cardioMinutes}M</span>
+                    </div>
+                    <div className="lcd-cell">
+                      <span className="lcd-lbl">AKTIV-KC</span>
+                      <span className="lcd-val">{state.health.activeKcal}</span>
+                    </div>
+                    <div className="lcd-cell">
+                      <span className="lcd-lbl">STEPS</span>
+                      <span className="lcd-val">{state.health.steps}</span>
+                    </div>
+                    <div className="lcd-cell">
+                      <span className="lcd-lbl">SOURCE</span>
+                      <span className="lcd-val">G-HLTH</span>
+                    </div>
+                  </div>
+                  <div className="dim-text" style={{ marginBottom: 4 }}>
+                    CARDIO-TYP &amp; DAUER (AUTO-SYNC VIA GOOGLE HEALTH + MANUELL):
+                  </div>
+                  <div className="btn-row">
+                    {['LAUFEN', 'RAD', 'TREPPE', 'HIIT', 'WALK'].map((ct) => (
+                      <button
+                        key={ct}
+                        className={`c-btn ${cardioType === ct ? 'active' : 'outline'}`}
+                        onClick={() => setCardioType(ct)}
+                      >
+                        {ct}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="btn-row" style={{ alignItems: 'center' }}>
+                    {['15', '20', '30', '45', '60'].map((m) => (
+                      <button
+                        key={m}
+                        className={`c-btn ${cardioDurationMin === m ? 'active' : ''}`}
+                        onClick={() => setCardioDurationMin(m)}
+                      >
+                        {m}M
+                      </button>
+                    ))}
+                    <input
+                      className="c-input"
+                      type="number"
+                      style={{ width: 64, padding: '4px 6px' }}
+                      value={cardioDurationMin}
+                      onChange={(e) => setCardioDurationMin(e.target.value)}
+                      placeholder="MIN"
+                    />
+                  </div>
+                  <button className="c-btn solid full" onClick={logCardioSession}>
+                    [X] CARDIO ABSCHLIESSEN [{cardioType} // {cardioDurationMin}M]
+                  </button>
+                </div>
+              ) : (
+                <>
 
               <div className="dim-text" style={{ marginBottom: 6 }}>
                 NUR ABHAKEN (KEIN DOPPELTES TRACKING — WORKOUT LAEUFT IN GOOGLE HEALTH):
@@ -1034,6 +1127,8 @@ export default function App() {
               <button className="c-btn solid full" onClick={completeActiveWorkout}>
                 SESSION ABSCHLIESSEN [{activeWorkout.shortTitle}]
               </button>
+                </>
+              )}
             </div>
           </section>
 
