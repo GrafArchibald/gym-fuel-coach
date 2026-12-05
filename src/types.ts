@@ -197,6 +197,7 @@ export interface AppState {
   theme: ThemeConfig;
   savedCustomTheme: ThemeConfig | null;
   hideNutrition: boolean;
+  manualMode: boolean;
   foodSources: FoodSourceItem[];
   gymTime: string;
   isRestDay: boolean;

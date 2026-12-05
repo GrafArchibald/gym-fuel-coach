@@ -428,6 +428,7 @@ export function createInitialState(): AppState {
     theme: { ...THEME_PRESETS['night-red'] },
     savedCustomTheme: null,
     hideNutrition: false,
+    manualMode: false,
     foodSources: structuredClone(DEFAULT_FOOD_SOURCES),
     gymTime: '17:30',
     isRestDay: false,

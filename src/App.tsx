@@ -50,6 +50,7 @@ function loadState(): AppState {
       vitaminDLogs: Array.isArray(parsed.vitaminDLogs) ? parsed.vitaminDLogs : [],
       sleepLogs: Array.isArray(parsed.sleepLogs) ? parsed.sleepLogs : [],
       hideNutrition: Boolean(parsed.hideNutrition),
+      manualMode: Boolean(parsed.manualMode),
       foodSources:
         Array.isArray(parsed.foodSources) && parsed.foodSources.length > 0
           ? parsed.foodSources
@@ -118,6 +119,62 @@ export default function App() {
   const [caffTime, setCaffTime] = useState(() =>
     formatHHMM(new Date().getHours() * 60 + new Date().getMinutes())
   );
+
+  // Manual mode inputs (only visible when manualMode === true)
+  const [manSleepScore, setManSleepScore] = useState('');
+  const [manSleepHours, setManSleepHours] = useState('');
+  const [manMealLabel, setManMealLabel] = useState('');
+  const [manMealKcal, setManMealKcal] = useState('');
+  const [manMealP, setManMealP] = useState('');
+  const [manMealC, setManMealC] = useState('');
+  const [manMealF, setManMealF] = useState('');
+
+  const addManualSleep = (e: React.FormEvent) => {
+    e.preventDefault();
+    const sc = Math.min(100, Math.max(1, Number(manSleepScore) || 0));
+    const hrs = Number(manSleepHours) || 0;
+    if (sc <= 0) return;
+    setState((prev) => ({
+      ...prev,
+      sleepLogs: mergeSleepRecords(prev.sleepLogs, [
+        { date: todayISO, score: sc, hours: hrs, source: 'sync' },
+      ]),
+      health: { ...prev.health, sleepScore: sc, sleepHours: hrs },
+    }));
+    setManSleepScore('');
+    setManSleepHours('');
+    flashStatus(`SLEEP LOGGED: ${sc} (${hrs}H)`);
+  };
+
+  const addManualMeal = (e: React.FormEvent) => {
+    e.preventDefault();
+    const kcal = Number(manMealKcal) || 0;
+    const protein = Number(manMealP) || 0;
+    if (kcal <= 0 && protein <= 0) return;
+    setState((prev) => ({
+      ...prev,
+      meals: [
+        ...prev.meals,
+        {
+          id: `man-${Date.now()}`,
+          date: todayISO,
+          time: formatHHMM(nowMinutes),
+          label: (manMealLabel.trim() || 'RATION').toUpperCase(),
+          kcal,
+          protein,
+          carbs: Number(manMealC) || 0,
+          fat: Number(manMealF) || 0,
+          source: 'manual',
+        },
+      ],
+    }));
+    setManMealLabel('');
+    setManMealKcal('');
+    setManMealP('');
+    setManMealC('');
+    setManMealF('');
+    flashStatus(`RATION LOGGED: ${kcal}KC`);
+  };
 
   // Sync paste box
   const [syncInput, setSyncInput] = useState('');
@@ -700,9 +757,9 @@ export default function App() {
             <CasioClock />
           </div>
           <div style={{ textAlign: 'right' }}>
-            <div className="watch-brand">AUTO-SYNC</div>
+            <div className="watch-brand">{state.manualMode ? 'MANUAL' : 'AUTO-SYNC'}</div>
             <div style={{ fontSize: '0.82em', color: 'var(--dim)' }}>
-              {state.health.syncedAt ? 'ONLINE' : 'STANDBY'}
+              {state.manualMode ? 'OFFLINE' : state.health.syncedAt ? 'ONLINE' : 'STANDBY'}
             </div>
           </div>
         </div>
@@ -1607,15 +1664,48 @@ export default function App() {
 
           <section className="module">
             <div className="module-head">
-              <span>SYNCED RATIONS [{mealsToday.length}]</span>
-              <button className="c-btn outline" onClick={triggerHealthShortcut}>
-                SYNC
-              </button>
+              <span>{state.manualMode ? 'RATIONS HEUTE' : 'SYNCED RATIONS'} [{mealsToday.length}]</span>
+              {!state.manualMode && (
+                <button className="c-btn outline" onClick={triggerHealthShortcut}>
+                  SYNC
+                </button>
+              )}
             </div>
             <div className="module-body">
+              {state.manualMode && (
+                <form
+                  onSubmit={addManualMeal}
+                  style={{
+                    borderBottom: '1px solid var(--line)',
+                    paddingBottom: 8,
+                    marginBottom: 8,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 5,
+                  }}
+                >
+                  <input
+                    className="c-input"
+                    placeholder="RATION NAME (Z.B. SOJAGRANULAT)"
+                    value={manMealLabel}
+                    onChange={(e) => setManMealLabel(e.target.value)}
+                  />
+                  <div className="lcd-grid-4" style={{ border: 'none', gap: 4, marginBottom: 0 }}>
+                    <input className="c-input" type="number" placeholder="KCAL" value={manMealKcal} onChange={(e) => setManMealKcal(e.target.value)} />
+                    <input className="c-input" type="number" placeholder="P (G)" value={manMealP} onChange={(e) => setManMealP(e.target.value)} />
+                    <input className="c-input" type="number" placeholder="C (G)" value={manMealC} onChange={(e) => setManMealC(e.target.value)} />
+                    <input className="c-input" type="number" placeholder="F (G)" value={manMealF} onChange={(e) => setManMealF(e.target.value)} />
+                  </div>
+                  <button type="submit" className="c-btn solid full">
+                    + RATION EINTRAGEN
+                  </button>
+                </form>
+              )}
               {mealsToday.length === 0 ? (
                 <div className="dim-text">
-                  KEINE DATEN HEUTE. ERNAEHRUNG WIRD AUTOMATISCH UEBER YAZIO / APPLE HEALTH SYNC EINGELESEN.
+                  {state.manualMode
+                    ? 'KEINE RATIONEN HEUTE EINGETRAGEN.'
+                    : 'KEINE DATEN HEUTE. ERNAEHRUNG WIRD AUTOMATISCH UEBER YAZIO / APPLE HEALTH SYNC EINGELESEN.'}
                 </div>
               ) : (
                 mealsToday.map((m) => (
@@ -1801,6 +1891,30 @@ export default function App() {
                 <div className="alert-title">STIM X SCHLAF EINFLUSS</div>
                 <div>{trackData.correlationNote}</div>
               </div>
+
+              {state.manualMode && (
+                <form onSubmit={addManualSleep} style={{ display: 'flex', gap: 5, marginTop: 8 }}>
+                  <input
+                    className="c-input"
+                    type="number"
+                    placeholder="SLEEP SCORE (0-100)"
+                    value={manSleepScore}
+                    onChange={(e) => setManSleepScore(e.target.value)}
+                  />
+                  <input
+                    className="c-input"
+                    type="number"
+                    step="0.1"
+                    style={{ width: 80 }}
+                    placeholder="STD."
+                    value={manSleepHours}
+                    onChange={(e) => setManSleepHours(e.target.value)}
+                  />
+                  <button type="submit" className="c-btn solid" style={{ whiteSpace: 'nowrap' }}>
+                    LOG
+                  </button>
+                </form>
+              )}
             </div>
           </section>
 
@@ -2172,6 +2286,8 @@ export default function App() {
                   justifyContent: 'space-between',
                   gap: 8,
                   paddingTop: 8,
+                  paddingBottom: 6,
+                  borderBottom: '1px solid var(--line)',
                   cursor: 'pointer',
                 }}
               >
@@ -2189,9 +2305,30 @@ export default function App() {
                   }}
                 />
               </label>
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  paddingTop: 8,
+                  cursor: 'pointer',
+                }}
+              >
+                <span>MANUELLER MODUS (OHNE HEALTH/YAZIO SYNC)</span>
+                <input
+                  type="checkbox"
+                  checked={state.manualMode}
+                  onChange={(e) =>
+                    setState((prev) => ({ ...prev, manualMode: e.target.checked }))
+                  }
+                />
+              </label>
             </div>
           </section>
 
+          {!state.manualMode && (
           <section className="module">
             <div className="module-head">
               <span>TELEMETRY SYNC // YAZIO + HEALTH</span>
@@ -2239,6 +2376,7 @@ export default function App() {
               </button>
             </div>
           </section>
+          )}
 
           <section className="module">
             <div className="module-head">
