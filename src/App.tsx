@@ -80,6 +80,25 @@ function SegmentedBar({ value, max }: { value: number; max: number }) {
   );
 }
 
+// Isolated high-frequency Casio clock (HH:MM:SS.cc hundredths) so rest of app never lags
+function CasioClock() {
+  const [tick, setTick] = useState<Date>(() => new Date());
+  useEffect(() => {
+    const id = window.setInterval(() => setTick(new Date()), 47);
+    return () => window.clearInterval(id);
+  }, []);
+  const hh = String(tick.getHours()).padStart(2, '0');
+  const mm = String(tick.getMinutes()).padStart(2, '0');
+  const ss = String(tick.getSeconds()).padStart(2, '0');
+  const cc = String(Math.floor(tick.getMilliseconds() / 10)).padStart(2, '0');
+  return (
+    <div className="watch-clock">
+      {hh}:{mm}:{ss}
+      <span style={{ fontSize: '0.62em', color: 'var(--dim)', marginLeft: 3 }}>.{cc}</span>
+    </div>
+  );
+}
+
 const CAFFEINE_PRESETS = [
   { label: 'MW', mg: 160 },
   { label: 'RB', mg: 80 },
@@ -606,10 +625,35 @@ export default function App() {
     flashStatus('CUSTOM PROFIL GELOESCHT');
   };
 
-  const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
   const dayCode = now
     .toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit' })
     .toUpperCase();
+
+  const exportWidgetSnapshot = () => {
+    const preSlot = mealPlan.timeline.find((s) => s.type === 'pre_meal' || s.type === 'urgent_pre');
+    const payload = {
+      nextWorkout: activeWorkout.shortTitle,
+      deployTime: state.isRestDay ? 'OFF' : formatHHMM(currentGymMins),
+      preFuelTime: preSlot ? preSlot.time : '--:--',
+      remKcal: mealPlan.remaining.kcal,
+      protoXDays: disciplineStreak.days,
+      ethanolDays: alcoholStreak.days,
+      caffTodayMg: trackData.todayTotalMg,
+      caffAt2300Mg: trackData.estimatedAt2300Mg,
+      sleepAvg3d: trackData.sleepScoreAvg3d ?? '--',
+      vitDDue,
+      themeBg: state.theme.bg,
+      themeFg: state.theme.fg,
+      themeDim: state.theme.dim,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'unit88_widget.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    flashStatus('WIDGET-SNAPSHOT EXPORTIERT (unit88_widget.json)');
+  };
 
   // Horizontal 30-min dial range: 06:00 (360) -> 23:00 (1380)
   const dialMin = 360;
@@ -622,12 +666,12 @@ export default function App() {
 
   return (
     <div className="casio-shell">
-      {/* Minimalist Watch Bezel Header — ZERO buttons, auto-sync runs in background */}
+      {/* Minimalist Watch Bezel Header — ZERO buttons, live HH:MM:SS.cc Casio clock */}
       <header className="watch-top">
         <div className="watch-top-row">
           <div>
             <div className="watch-brand">UNIT-88 // FIELD MONITOR</div>
-            <div className="watch-clock">{timeStr}</div>
+            <CasioClock />
           </div>
           <div style={{ textAlign: 'right' }}>
             <div className="watch-brand">AUTO-SYNC</div>
@@ -2066,6 +2110,35 @@ export default function App() {
                 }}
               >
                 IMPORT PAYLOAD
+              </button>
+            </div>
+          </section>
+
+          <section className="module">
+            <div className="module-head">
+              <span>IPHONE 15 PRO // CASIO WIDGETS</span>
+              <span>3 MODI</span>
+            </div>
+            <div className="module-body">
+              <div className="dim-text" style={{ marginBottom: 6 }}>
+                HOMESCREEN &amp; LOCKSCREEN (VIA KOSTENLOSE SCRIPTABLE-APP — 100% SIDESTORE-KOMPATIBEL):
+              </div>
+              <div className="grid-2" style={{ marginBottom: 8 }}>
+                <div className="ex-block" style={{ marginBottom: 0 }}>
+                  <div className="dim-text">MODUS: STREAKS</div>
+                  <div style={{ fontWeight: 700, marginTop: 2 }}>PROTO-X {disciplineStreak.days}D</div>
+                  <div style={{ fontWeight: 700 }}>ETHANOL {alcoholStreak.days}D</div>
+                  <div className="dim-text">STIM {trackData.todayTotalMg}MG</div>
+                </div>
+                <div className="ex-block" style={{ marginBottom: 0 }}>
+                  <div className="dim-text">MODUS: OPS</div>
+                  <div style={{ fontWeight: 700, marginTop: 2 }}>{activeWorkout.shortTitle}</div>
+                  <div>GYM {state.isRestDay ? 'OFF' : formatHHMM(currentGymMins)}</div>
+                  <div className="dim-text">SLP-3D {trackData.sleepScoreAvg3d ?? '--'}</div>
+                </div>
+              </div>
+              <button className="c-btn outline full" onClick={exportWidgetSnapshot}>
+                WIDGET-SNAPSHOT EXPORTIEREN [JSON]
               </button>
             </div>
           </section>
