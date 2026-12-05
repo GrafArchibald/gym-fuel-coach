@@ -71,8 +71,8 @@ function SegmentedBar({ value, max }: { value: number; max: number }) {
 }
 
 const CAFFEINE_PRESETS = [
-  { label: 'MONSTER WHITE', mg: 160 },
-  { label: 'RED BULL SF', mg: 80 },
+  { label: 'ENERGY MW', mg: 160 },
+  { label: 'ENERGY RB', mg: 80 },
   { label: 'ESPRESSO', mg: 65 },
   { label: 'KAFFEE', mg: 95 },
   { label: 'BOOSTER', mg: 200 },
