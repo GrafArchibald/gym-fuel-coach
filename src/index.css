@@ -45,6 +45,46 @@ body,
   overflow: hidden;
 }
 
+/* Always-pinned top Casio bar aligned with Dynamic Island (left = clock, right = BW/date) */
+.watch-top-pinned {
+  flex-shrink: 0;
+  width: 100%;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 12px 6px;
+  z-index: 60;
+}
+
+.is-ios-native .watch-top-pinned {
+  padding: 15px 14px 8px;
+}
+
+.island-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.is-ios-native .island-bar {
+  grid-template-columns: 1fr 126px 1fr;
+  align-items: center;
+  min-height: 36px;
+}
+
+.island-gap {
+  display: none;
+}
+
+.is-ios-native .island-gap {
+  display: block;
+}
+
+.island-right {
+  text-align: right;
+  line-height: 1.25;
+}
+
 .casio-scroll {
   flex: 1;
   min-height: 0;
@@ -54,20 +94,52 @@ body,
   overscroll-behavior-y: contain;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  padding-top: calc(var(--safe-top) + 10px);
+  padding-top: 8px;
   padding-left: 12px;
   padding-right: 12px;
   padding-bottom: 14px;
-}
-
-.is-ios-native .casio-scroll {
-  padding-top: max(calc(var(--safe-top) + 6px), 62px);
 }
 
 .casio-scroll::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
+}
+
+.landscape-grid {
+  display: block;
+}
+
+/* Landscape / Querformat Mode (full-width 2-column Casio Console) */
+@media (orientation: landscape) and (min-width: 560px) {
+  .casio-shell {
+    max-width: 100%;
+    padding-left: max(env(safe-area-inset-left, 0px), 10px);
+    padding-right: max(env(safe-area-inset-right, 0px), 10px);
+  }
+  .is-ios-native .watch-top-pinned {
+    padding: 6px 14px 5px;
+  }
+  .is-ios-native .island-bar {
+    grid-template-columns: 1fr auto 1fr;
+    min-height: 24px;
+  }
+  .is-ios-native .island-gap {
+    display: block;
+    text-align: center;
+  }
+  .landscape-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-items: start;
+  }
+  .is-ios-native .watch-nav {
+    padding: 4px 14px max(env(safe-area-inset-bottom, 0px), 10px);
+  }
+  .watch-nav-inner {
+    max-width: 100%;
+  }
 }
 
 /* Watch bezel header */
@@ -93,10 +165,11 @@ body,
 }
 
 .watch-clock {
-  font-size: 1.55em;
+  font-size: 1.18em;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .watch-meta {

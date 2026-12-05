@@ -193,6 +193,38 @@ const CAFFEINE_PRESETS = [
   { label: 'BOOST', mg: 200 },
 ];
 
+function pickNativeIconForTheme(theme: ThemeConfig): string {
+  if (theme.preset === 'night-red') return 'IconRed';
+  if (theme.preset === 'casio-white') return 'IconWhite';
+  if (theme.preset === 'lcd-green') return 'IconGreen';
+  if (theme.preset === 'mil-amber') return ''; // Default yellow/amber icon
+  // For custom colors, pick closest matching icon variant
+  const hex = theme.bg.replace('#', '');
+  const rBg = parseInt(hex.slice(0, 2), 16) || 0;
+  const gBg = parseInt(hex.slice(2, 4), 16) || 0;
+  const bBg = parseInt(hex.slice(4, 6), 16) || 0;
+  if (rBg + gBg + bBg > 450) return 'IconWhite';
+  const fgHex = theme.fg.replace('#', '');
+  const rFg = parseInt(fgHex.slice(0, 2), 16) || 0;
+  const gFg = parseInt(fgHex.slice(2, 4), 16) || 0;
+  if (gFg > rFg * 1.15) return 'IconGreen';
+  if (rFg > 160 && gFg > 100) return ''; // yellow/amber
+  return 'IconRed';
+}
+
+function syncNativeAppIcon(theme: ThemeConfig) {
+  try {
+    const wk = (window as unknown as {
+      webkit?: { messageHandlers?: { setAppIcon?: { postMessage: (v: string) => void } } };
+    }).webkit;
+    if (wk?.messageHandlers?.setAppIcon) {
+      wk.messageHandlers.setAppIcon.postMessage(pickNativeIconForTheme(theme));
+    }
+  } catch {
+    // Web browser fallback
+  }
+}
+
 export default function App() {
   const [state, setState] = useState<AppState>(loadState);
   const [tab, setTab] = useState<TabKey>('ops');
@@ -331,6 +363,7 @@ export default function App() {
     root.style.setProperty('--font-size', `${state.theme.fontSizePx}px`);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', state.theme.bg);
+    syncNativeAppIcon(state.theme);
   }, [state.theme]);
 
   useEffect(() => {
@@ -885,22 +918,23 @@ export default function App() {
 
   return (
     <div className="casio-shell">
-      <div className="casio-scroll">
-      {/* Minimalist Watch Bezel Header — pure Casio clock (tap clock for STW stopwatch) */}
-      <header className="watch-top">
-        <div className="watch-top-row">
+      {/* Always-Pinned Top Casio Bar — Clock where Apple clock is, BW/Date on the right, clear Dynamic Island gap in center */}
+      <header className="watch-top-pinned">
+        <div className="island-bar">
           <div>
-            <div className="watch-brand">UNIT-88 // FIELD MONITOR</div>
             <CasioClock />
           </div>
-        </div>
-        <div className="watch-meta">
-          <span>{dayCode}</span>
-          <span>BW:{state.bodyWeightKg}KG</span>
-          <span>MODE:{tab.toUpperCase()}</span>
+          <div className="island-gap">
+            <span className="watch-brand" style={{ opacity: 0.55 }}>UNIT-88</span>
+          </div>
+          <div className="island-right">
+            <div style={{ fontWeight: 700, fontSize: '0.88em' }}>BW:{state.bodyWeightKg}KG</div>
+            <div className="dim-text" style={{ fontSize: '0.75em' }}>{dayCode}</div>
+          </div>
         </div>
       </header>
 
+      <div className="casio-scroll">
       {statusMsg && <div className="toast-bar">&gt; {statusMsg}</div>}
 
       {/* Compact Telemetry Strip */}
@@ -929,7 +963,8 @@ export default function App() {
 
       {/* ================= TAB 1: OPS ================= */}
       {tab === 'ops' && (
-        <>
+        <div className="landscape-grid">
+          <div>
           {vitDDue && (
             <div className="alert-box inverted" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <div>
@@ -1003,9 +1038,11 @@ export default function App() {
               )}
             </div>
           </section>
+          </div>
 
           {/* RATION TIMING (Auto-Synced Only, hidden when hideNutrition is enabled) */}
           {!state.hideNutrition && (
+          <div>
           <section className="module">
             <div className="module-head">
               <span>RATION TIMING // FUEL WINDOW</span>
@@ -1112,8 +1149,9 @@ export default function App() {
               </div>
             </div>
           </section>
+          </div>
           )}
-        </>
+        </div>
       )}
 
       {/* ================= TAB 2: TRAIN (SIMPLE CHECK-OFF ONLY + EXTRA MUSCLES) ================= */}

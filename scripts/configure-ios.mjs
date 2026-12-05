@@ -24,7 +24,6 @@ if (!fs.existsSync(plistPath)) {
 let plist = fs.readFileSync(plistPath, 'utf8');
 
 function setPlistKey(xml, key, valueTag) {
-  // Match either self-closing (<true/> / <false/>) OR paired (<string>...</string>)
   const re = new RegExp(
     `<key>${key}<\\/key>\\s*(?:<(?:true|false)\\/>|<string>[^<]*<\\/string>)`,
     'm'
@@ -62,8 +61,47 @@ if (!plist.includes('<string>gymcoach</string>')) {
   plist = plist.replace(/<\/dict>\s*<\/plist>/, `${urlTypesBlock}</dict>\n</plist>`);
 }
 
+// 5. Register Alternate App Icons (Red, White, Green; default is Amber/Yellow)
+if (!plist.includes('<key>CFBundleAlternateIcons</key>')) {
+  const altIconsBlock = `\t<key>CFBundleIcons</key>
+\t<dict>
+\t\t<key>CFBundleAlternateIcons</key>
+\t\t<dict>
+\t\t\t<key>IconRed</key>
+\t\t\t<dict>
+\t\t\t\t<key>CFBundleIconFiles</key>
+\t\t\t\t<array>
+\t\t\t\t\t<string>IconRed</string>
+\t\t\t\t</array>
+\t\t\t\t<key>UIPrerenderedIcon</key>
+\t\t\t\t<false/>
+\t\t\t</dict>
+\t\t\t<key>IconWhite</key>
+\t\t\t<dict>
+\t\t\t\t<key>CFBundleIconFiles</key>
+\t\t\t\t<array>
+\t\t\t\t\t<string>IconWhite</string>
+\t\t\t\t</array>
+\t\t\t\t<key>UIPrerenderedIcon</key>
+\t\t\t\t<false/>
+\t\t\t</dict>
+\t\t\t<key>IconGreen</key>
+\t\t\t<dict>
+\t\t\t\t<key>CFBundleIconFiles</key>
+\t\t\t\t<array>
+\t\t\t\t\t<string>IconGreen</string>
+\t\t\t\t</array>
+\t\t\t\t<key>UIPrerenderedIcon</key>
+\t\t\t\t<false/>
+\t\t\t</dict>
+\t\t</dict>
+\t</dict>
+`;
+  plist = plist.replace(/<\/dict>\s*<\/plist>/, `${altIconsBlock}</dict>\n</plist>`);
+}
+
 fs.writeFileSync(plistPath, plist, 'utf8');
-console.log('Patched Info.plist cleanly (idempotent): UIStatusBarHidden=true, UNIT-88, gymcoach://');
+console.log('Patched Info.plist: UIStatusBarHidden, UNIT-88, gymcoach://, CFBundleAlternateIcons');
 
 if (fs.existsSync(iconSrc) && fs.existsSync(path.dirname(iconDst))) {
   fs.copyFileSync(iconSrc, iconDst);

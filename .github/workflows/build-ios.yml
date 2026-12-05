@@ -61,6 +61,9 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/ipa/Payload/App.app"
+          if [ -d "$GITHUB_WORKSPACE/assets/alt-icons" ]; then
+            cp "$GITHUB_WORKSPACE/assets/alt-icons/"*.png "$RUNNER_TEMP/ipa/Payload/App.app/"
+          fi
           cd "$RUNNER_TEMP/ipa"
           zip -qry "$GITHUB_WORKSPACE/GymCoach.ipa" Payload
           ls -lh "$GITHUB_WORKSPACE/GymCoach.ipa"
