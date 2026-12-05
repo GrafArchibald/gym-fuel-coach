@@ -472,14 +472,11 @@ export default function App() {
   };
 
   const updateCustomColor = (key: 'bg' | 'panel' | 'fg' | 'dim' | 'line', value: string) => {
-    setState((prev) => {
-      const nextTheme: ThemeConfig = { ...prev.theme, preset: 'custom', [key]: value };
-      return {
-        ...prev,
-        theme: nextTheme,
-        savedCustomTheme: prev.savedCustomTheme ? nextTheme : prev.savedCustomTheme,
-      };
-    });
+    setState((prev) => ({
+      ...prev,
+      // Only update live preview colors — NEVER overwrite savedCustomTheme automatically!
+      theme: { ...prev.theme, [key]: value },
+    }));
   };
 
   const handleCustomThemeClick = () => {
@@ -500,13 +497,25 @@ export default function App() {
     flashStatus(state.savedCustomTheme ? 'CUSTOM PROFIL GELADEN' : 'CUSTOM PROFIL GESPEICHERT');
   };
 
+  const saveCurrentToCustom = () => {
+    setState((prev) => {
+      const snapshot: ThemeConfig = { ...prev.theme, preset: 'custom' };
+      return {
+        ...prev,
+        theme: snapshot,
+        savedCustomTheme: snapshot,
+      };
+    });
+    flashStatus('AKTUELLE FARBEN IN CUSTOM GESPEICHERT');
+  };
+
   const resetCustomTheme = () => {
     setState((prev) => ({
       ...prev,
       savedCustomTheme: null,
       theme: { ...THEME_PRESETS['night-red'], fontSizePx: prev.theme.fontSizePx },
     }));
-    flashStatus('CUSTOM PROFIL ZURUECKGESETZT');
+    flashStatus('CUSTOM PROFIL GELOESCHT');
   };
 
   const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
@@ -1547,6 +1556,15 @@ export default function App() {
                 >
                   {state.savedCustomTheme ? 'CUSTOM' : '+CUSTOM'}
                 </button>
+                {state.savedCustomTheme && (
+                  <button
+                    className="c-btn outline"
+                    title="Aktuelle Farben aktiv in Custom speichern"
+                    onClick={saveCurrentToCustom}
+                  >
+                    SAVE
+                  </button>
+                )}
                 {state.theme.preset === 'custom' && state.savedCustomTheme && (
                   <button
                     className="c-btn outline"
