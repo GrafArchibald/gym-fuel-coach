@@ -11,6 +11,7 @@ import { recommendWorkouts } from './lib/workoutEngine';
 import { buildDailyMealPlan, formatHHMM, parseHHMM } from './lib/mealPlanner';
 import { buildDemoSyncPayload, parseHealthSyncPayload } from './lib/healthSync';
 import { analyzeCaffeineAndSleep, computeStreak } from './lib/caffeineSleep';
+import { pullStateFromGist, pushStateToGist } from './lib/cloudSync';
 import type {
   AppState,
   CaffeineEntry,
@@ -51,6 +52,7 @@ function loadState(): AppState {
       sleepLogs: Array.isArray(parsed.sleepLogs) ? parsed.sleepLogs : [],
       hideNutrition: Boolean(parsed.hideNutrition),
       manualMode: Boolean(parsed.manualMode),
+      cloudSync: { ...initial.cloudSync, ...(parsed.cloudSync || {}) },
       foodSources:
         Array.isArray(parsed.foodSources) && parsed.foodSources.length > 0
           ? parsed.foodSources
@@ -81,19 +83,101 @@ function SegmentedBar({ value, max }: { value: number; max: number }) {
   );
 }
 
-// Isolated high-frequency Casio clock (HH:MM:SS.cc hundredths) so rest of app never lags
+// Isolated high-frequency Casio clock (HH:MM:SS.cc) + hidden Stopwatch Easter Egg with Lap times
 function CasioClock() {
   const [tick, setTick] = useState<Date>(() => new Date());
+  const [stwOpen, setStwOpen] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [laps, setLaps] = useState<string[]>([]);
+
   useEffect(() => {
     const id = window.setInterval(() => setTick(new Date()), 47);
     return () => window.clearInterval(id);
   }, []);
+
+  const currentStwMs = running && startedAt !== null ? elapsedMs + (tick.getTime() - startedAt) : elapsedMs;
+
+  const fmtStw = (ms: number) => {
+    const totalCs = Math.floor(Math.max(0, ms) / 10);
+    const cs = totalCs % 100;
+    const totalSec = Math.floor(totalCs / 100);
+    const s = totalSec % 60;
+    const m = Math.floor(totalSec / 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+  };
+
+  if (stwOpen) {
+    return (
+      <div>
+        <div className="watch-clock" style={{ cursor: 'pointer' }} onClick={() => setStwOpen(false)} title="Zurück zur Uhr">
+          {fmtStw(currentStwMs)}
+        </div>
+        <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
+          <button
+            className="c-btn solid"
+            style={{ padding: '2px 6px', fontSize: '0.72em' }}
+            onClick={() => {
+              if (running) {
+                setElapsedMs(currentStwMs);
+                setRunning(false);
+                setStartedAt(null);
+              } else {
+                setStartedAt(Date.now());
+                setRunning(true);
+              }
+            }}
+          >
+            {running ? 'STOP' : 'START'}
+          </button>
+          <button
+            className="c-btn outline"
+            style={{ padding: '2px 6px', fontSize: '0.72em' }}
+            onClick={() => setLaps((prev) => [fmtStw(currentStwMs), ...prev].slice(0, 3))}
+          >
+            LAP
+          </button>
+          <button
+            className="c-btn"
+            style={{ padding: '2px 6px', fontSize: '0.72em' }}
+            onClick={() => {
+              setRunning(false);
+              setStartedAt(null);
+              setElapsedMs(0);
+              setLaps([]);
+            }}
+          >
+            RST
+          </button>
+          <button
+            className="c-btn"
+            style={{ padding: '2px 6px', fontSize: '0.72em' }}
+            onClick={() => setStwOpen(false)}
+          >
+            TIME
+          </button>
+        </div>
+        {laps.length > 0 && (
+          <div className="dim-text" style={{ marginTop: 3 }}>
+            LAPS: {laps.map((l, i) => `L${laps.length - i}:${l}`).join(' | ')}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   const hh = String(tick.getHours()).padStart(2, '0');
   const mm = String(tick.getMinutes()).padStart(2, '0');
   const ss = String(tick.getSeconds()).padStart(2, '0');
   const cc = String(Math.floor(tick.getMilliseconds() / 10)).padStart(2, '0');
   return (
-    <div className="watch-clock">
+    <div
+      className="watch-clock"
+      style={{ cursor: 'pointer' }}
+      onClick={() => setStwOpen(true)}
+      title="Tippen für Stoppuhr-Modus (STW)"
+    >
       {hh}:{mm}:{ss}
       <span style={{ fontSize: '0.62em', color: 'var(--dim)', marginLeft: 3 }}>.{cc}</span>
     </div>
@@ -738,6 +822,51 @@ export default function App() {
     flashStatus('WIDGET-SNAPSHOT EXPORTIERT (unit88_widget.json)');
   };
 
+  const handleCloudPush = async () => {
+    flashStatus('CLOUD PUSH...');
+    const res = await pushStateToGist(state.cloudSync, state);
+    if (!res.ok) {
+      flashStatus(`CLOUD ERR: ${res.error}`);
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      cloudSync: {
+        ...prev.cloudSync,
+        enabled: true,
+        gistId: res.gistId || prev.cloudSync.gistId,
+        lastSyncedAt: new Date().toISOString(),
+      },
+    }));
+    flashStatus(`CLOUD PUSH OK // GIST ${res.gistId?.slice(0, 8)}`);
+  };
+
+  const handleCloudPull = async () => {
+    flashStatus('CLOUD PULL...');
+    const res = await pullStateFromGist(state.cloudSync);
+    if (!res.ok || !res.state) {
+      flashStatus(`CLOUD ERR: ${res.error}`);
+      return;
+    }
+    setState((prev) => ({
+      ...prev,
+      ...res.state,
+      cloudSync: { ...prev.cloudSync, lastSyncedAt: new Date().toISOString() },
+    }));
+    flashStatus('CLOUD PULL OK // DATEN SYNCHRONISIERT');
+  };
+
+  const exportFullBackup = () => {
+    const safe = { ...state, cloudSync: { ...state.cloudSync, token: '' } };
+    const blob = new Blob([JSON.stringify(safe, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `unit88_backup_${todayISO}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    flashStatus('BACKUP EXPORTIERT');
+  };
+
   // Horizontal 30-min dial range: 06:00 (360) -> 23:00 (1380)
   const dialMin = 360;
   const dialMax = 1380;
@@ -749,18 +878,12 @@ export default function App() {
 
   return (
     <div className="casio-shell">
-      {/* Minimalist Watch Bezel Header — ZERO buttons, live HH:MM:SS.cc Casio clock */}
+      {/* Minimalist Watch Bezel Header — pure Casio clock (tap clock for STW stopwatch) */}
       <header className="watch-top">
         <div className="watch-top-row">
           <div>
             <div className="watch-brand">UNIT-88 // FIELD MONITOR</div>
             <CasioClock />
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div className="watch-brand">{state.manualMode ? 'MANUAL' : 'AUTO-SYNC'}</div>
-            <div style={{ fontSize: '0.82em', color: 'var(--dim)' }}>
-              {state.manualMode ? 'OFFLINE' : state.health.syncedAt ? 'ONLINE' : 'STANDBY'}
-            </div>
           </div>
         </div>
         <div className="watch-meta">
@@ -2380,7 +2503,55 @@ export default function App() {
 
           <section className="module">
             <div className="module-head">
-              <span>IPHONE 15 PRO // CASIO WIDGETS</span>
+              <span>CLOUD SYNC // IPHONE · IPAD · PC</span>
+              <span>GIST</span>
+            </div>
+            <div className="module-body">
+              <div className="dim-text" style={{ marginBottom: 6 }}>
+                GERAETEUEBERGREIFENDER SYNC UEBER PRIVATES GITHUB GIST (KOSTENLOS):
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}>
+                <input
+                  className="c-input"
+                  type="password"
+                  placeholder="GITHUB TOKEN (GIST SCOPE)"
+                  value={state.cloudSync.token}
+                  onChange={(e) =>
+                    setState((prev) => ({
+                      ...prev,
+                      cloudSync: { ...prev.cloudSync, token: e.target.value },
+                    }))
+                  }
+                />
+                <input
+                  className="c-input"
+                  placeholder="GIST-ID (LEER LASSEN FUER NEU)"
+                  value={state.cloudSync.gistId}
+                  onChange={(e) =>
+                    setState((prev) => ({
+                      ...prev,
+                      cloudSync: { ...prev.cloudSync, gistId: e.target.value },
+                    }))
+                  }
+                />
+              </div>
+              <div className="grid-2" style={{ marginBottom: 6 }}>
+                <button className="c-btn solid" onClick={handleCloudPush}>
+                  PUSH TO CLOUD
+                </button>
+                <button className="c-btn outline" onClick={handleCloudPull}>
+                  PULL FROM CLOUD
+                </button>
+              </div>
+              <button className="c-btn outline full" onClick={exportFullBackup}>
+                VOLLES BACKUP EXPORTIEREN [JSON]
+              </button>
+            </div>
+          </section>
+
+          <section className="module">
+            <div className="module-head">
+              <span>CASIO WIDGETS</span>
               <span>3 MODI</span>
             </div>
             <div className="module-body">

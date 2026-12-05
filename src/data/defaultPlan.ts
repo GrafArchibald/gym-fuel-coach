@@ -429,6 +429,11 @@ export function createInitialState(): AppState {
     savedCustomTheme: null,
     hideNutrition: false,
     manualMode: false,
+    cloudSync: {
+      enabled: false,
+      gistId: '',
+      token: '',
+    },
     foodSources: structuredClone(DEFAULT_FOOD_SOURCES),
     gymTime: '17:30',
     isRestDay: false,

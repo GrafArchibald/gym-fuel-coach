@@ -1,4 +1,4 @@
-// UNIT-88 // CASIO TACTICAL WIDGETS FOR iPHONE 15 PRO (Scriptable)
+// UNIT-88 // CASIO TACTICAL WIDGETS (Scriptable)
 // Modus über Widget-Parameter wählbar: "hud" (Standard), "ops" (Training), "streaks" (Streaks & Sleep)
 // Liest automatisch iCloud Drive -> Scriptable/unit88_widget.json
 

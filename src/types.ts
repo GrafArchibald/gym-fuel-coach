@@ -198,6 +198,12 @@ export interface AppState {
   savedCustomTheme: ThemeConfig | null;
   hideNutrition: boolean;
   manualMode: boolean;
+  cloudSync: {
+    enabled: boolean;
+    gistId: string;
+    token: string;
+    lastSyncedAt?: string;
+  };
   foodSources: FoodSourceItem[];
   gymTime: string;
   isRestDay: boolean;

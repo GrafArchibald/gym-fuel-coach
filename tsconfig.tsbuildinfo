@@ -1,1 +1,1 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/data/defaultplan.ts","./src/lib/caffeinesleep.ts","./src/lib/healthsync.ts","./src/lib/mealplanner.ts","./src/lib/workoutengine.ts","./src/lib/__tests__/engine.test.ts"],"version":"5.9.3"}
+{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/data/defaultplan.ts","./src/lib/caffeinesleep.ts","./src/lib/cloudsync.ts","./src/lib/healthsync.ts","./src/lib/mealplanner.ts","./src/lib/workoutengine.ts","./src/lib/__tests__/engine.test.ts"],"version":"5.9.3"}
