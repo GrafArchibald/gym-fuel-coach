@@ -5,6 +5,7 @@ export interface ParsedHealthSync {
   meals: MealEntry[];
   health: Partial<HealthSnapshot>;
   sleepRecords: SleepRecord[];
+  bodyWeightKg?: number;
   summaryText: string;
 }
 
@@ -220,9 +221,14 @@ export function parseHealthSyncPayload(rawInput: string, todayStr = getTodayISO(
     });
   }
 
+  const rawWeight = payloadObj.bodyWeightKg ?? payloadObj.bodyWeight ?? payloadObj.weight;
+  const parsedWeight = rawWeight !== undefined ? Number(Number(rawWeight).toFixed(1)) : undefined;
+  const bodyWeightKg = parsedWeight && parsedWeight >= 35 && parsedWeight <= 250 ? parsedWeight : undefined;
+
   const totalKcal = meals.reduce((s, m) => s + m.kcal, 0);
   const parts: string[] = [];
   if (meals.length > 0) parts.push(`${meals.length} RATION // ${totalKcal}KC`);
+  if (bodyWeightKg) parts.push(`BW ${bodyWeightKg}KG`);
   if (health.steps) parts.push(`${health.steps} STEPS`);
   if (health.sleepScore) parts.push(`SLEEP ${health.sleepScore}`);
 
@@ -230,6 +236,7 @@ export function parseHealthSyncPayload(rawInput: string, todayStr = getTodayISO(
     meals,
     health,
     sleepRecords,
+    bodyWeightKg,
     summaryText: parts.length > 0 ? parts.join(' | ') : 'SYNC OK',
   };
 }
@@ -241,6 +248,7 @@ export function buildDemoSyncPayload(todayStr = getTodayISO()): string {
 
   const demo = {
     date: todayStr,
+    bodyWeightKg: 88.0,
     steps: 8420,
     activeKcal: 460,
     sleepHours: 7.4,
@@ -254,8 +262,7 @@ export function buildDemoSyncPayload(todayStr = getTodayISO()): string {
       { date: d2, score: 83, hours: 7.6 },
     ],
     samples: [
-      { time: '09:15', label: 'SOJA-SKYR + HAFER', kcal: 480, protein: 46, carbs: 52, fat: 9 },
-      { time: '13:20', label: 'TOFU + REIS BOWL', kcal: 670, protein: 58, carbs: 74, fat: 14 },
+      { time: '14:10', label: 'SOJAGRANULAT + KARTOFFELN', kcal: 780, protein: 72, carbs: 85, fat: 14 },
     ],
   };
   return JSON.stringify(demo);

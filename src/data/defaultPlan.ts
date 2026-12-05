@@ -1,4 +1,4 @@
-import type { AppState, MuscleGroup, SetSpec, ThemeConfig, WorkoutTemplate } from '../types';
+import type { AppState, FoodSourceItem, MuscleGroup, SetSpec, ThemeConfig, WorkoutTemplate } from '../types';
 
 export const MUSCLE_META: Record<MuscleGroup, { label: string; isLarge: boolean }> = {
   chest: { label: 'BRUST', isLarge: true },
@@ -357,6 +357,18 @@ export const DEFAULT_TEMPLATES: WorkoutTemplate[] = [
   },
 ];
 
+export const DEFAULT_FOOD_SOURCES: FoodSourceItem[] = [
+  { id: 'f-soja', name: 'SOJAGRANULAT', category: 'protein', kcalPer100g: 330, proteinPer100g: 50, carbsPer100g: 14, fatPer100g: 2 },
+  { id: 'f-jog', name: 'SOJAJOGHURT', category: 'protein', kcalPer100g: 50, proteinPer100g: 4.5, carbsPer100g: 2, fatPer100g: 2.3 },
+  { id: 'f-shake', name: 'PROTEIN-SHAKE', category: 'protein', kcalPer100g: 370, proteinPer100g: 78, carbsPer100g: 5, fatPer100g: 4 },
+  { id: 'f-kart', name: 'KARTOFFELN', category: 'carbs', kcalPer100g: 77, proteinPer100g: 2, carbsPer100g: 17, fatPer100g: 0.1 },
+  { id: 'f-lins', name: 'LINSEN (GEKOCHT)', category: 'carbs', kcalPer100g: 116, proteinPer100g: 9, carbsPer100g: 20, fatPer100g: 0.4 },
+  { id: 'f-hafer', name: 'HAFERFLOCKEN', category: 'carbs', kcalPer100g: 372, proteinPer100g: 13.5, carbsPer100g: 59, fatPer100g: 7 },
+  { id: 'f-wal', name: 'WALNUESSE', category: 'fat', kcalPer100g: 654, proteinPer100g: 15, carbsPer100g: 14, fatPer100g: 65 },
+  { id: 'f-lein', name: 'LEINSAMEN', category: 'fat', kcalPer100g: 534, proteinPer100g: 18, carbsPer100g: 29, fatPer100g: 42 },
+  { id: 'f-oel', name: 'OLIVENOEL', category: 'fat', kcalPer100g: 884, proteinPer100g: 0, carbsPer100g: 0, fatPer100g: 100 },
+];
+
 export const HISTORICAL_30D_AVG = {
   kcal: 2178,
   protein: 180,
@@ -382,6 +394,7 @@ export function createInitialState(): AppState {
     alcoholStartAt: nowIso,
     disciplineLogs: [],
     disciplineStartAt: nowIso,
+    vitaminDLogs: [],
     sleepLogs: [],
     health: {
       date: getTodayISO(),
@@ -392,7 +405,7 @@ export function createInitialState(): AppState {
       activities: [],
     },
     targets: {
-      kcal: 2150,
+      kcal: 2100,
       protein: 200,
       carbs: 200,
       fat: 47,
@@ -400,6 +413,8 @@ export function createInitialState(): AppState {
     },
     bodyWeightKg: 88,
     theme: { ...THEME_PRESETS['night-red'] },
+    hideNutrition: false,
+    foodSources: structuredClone(DEFAULT_FOOD_SOURCES),
     gymTime: '17:30',
     isRestDay: false,
     selectedWorkoutId: null,

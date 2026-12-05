@@ -14,6 +14,8 @@ import { analyzeCaffeineAndSleep, computeStreak } from './lib/caffeineSleep';
 import type {
   AppState,
   CaffeineEntry,
+  FoodCategory,
+  FoodSourceItem,
   MuscleGroup,
   SleepRecord,
   ThemeConfig,
@@ -44,7 +46,13 @@ function loadState(): AppState {
       caffeineLogs: Array.isArray(parsed.caffeineLogs) ? parsed.caffeineLogs : [],
       alcoholLogs: Array.isArray(parsed.alcoholLogs) ? parsed.alcoholLogs : [],
       disciplineLogs: Array.isArray(parsed.disciplineLogs) ? parsed.disciplineLogs : [],
+      vitaminDLogs: Array.isArray(parsed.vitaminDLogs) ? parsed.vitaminDLogs : [],
       sleepLogs: Array.isArray(parsed.sleepLogs) ? parsed.sleepLogs : [],
+      hideNutrition: Boolean(parsed.hideNutrition),
+      foodSources:
+        Array.isArray(parsed.foodSources) && parsed.foodSources.length > 0
+          ? parsed.foodSources
+          : initial.foodSources,
       checkedExercises: parsed.checkedExercises || {},
       checkedExtraMuscles: Array.isArray(parsed.checkedExtraMuscles)
         ? parsed.checkedExtraMuscles
@@ -92,6 +100,15 @@ export default function App() {
 
   // Sync paste box
   const [syncInput, setSyncInput] = useState('');
+
+  // RATION custom food settings sub-page
+  const [rationSettingsOpen, setRationSettingsOpen] = useState(false);
+  const [foodCat, setFoodCat] = useState<FoodCategory>('protein');
+  const [foodName, setFoodName] = useState('');
+  const [foodKcal, setFoodKcal] = useState('');
+  const [foodP, setFoodP] = useState('');
+  const [foodC, setFoodC] = useState('');
+  const [foodF, setFoodF] = useState('');
 
   const flashStatus = (msg: string) => {
     setStatusMsg(msg);
@@ -146,6 +163,7 @@ export default function App() {
       return {
         ...prev,
         meals: [...otherDaysMeals, ...parsed.meals],
+        bodyWeightKg: parsed.bodyWeightKg ?? prev.bodyWeightKg,
         sleepLogs:
           parsed.sleepRecords.length > 0
             ? mergeSleepRecords(prev.sleepLogs, parsed.sleepRecords)
@@ -209,6 +227,7 @@ export default function App() {
         isRestDay: state.isRestDay,
         mealsToday,
         targets: state.targets,
+        foodSources: state.foodSources,
         activeKcalToday: state.health.activeKcal,
         selectedWorkoutTitle: activeWorkout.shortTitle,
         selectedWorkoutId: activeWorkout.id,
@@ -219,6 +238,7 @@ export default function App() {
       state.gymTime,
       mealsToday,
       state.targets,
+      state.foodSources,
       state.health.activeKcal,
       activeWorkout.shortTitle,
       activeWorkout.id,
@@ -242,6 +262,62 @@ export default function App() {
 
   const lastDisciplineIso = state.disciplineLogs[0]?.timestamp || null;
   const disciplineStreak = computeStreak(lastDisciplineIso, state.disciplineStartAt, now);
+
+  // Weekly Vitamin D (every 7 days)
+  const lastVitDIso = state.vitaminDLogs[0]?.timestamp || null;
+  const vitDDaysSince = lastVitDIso
+    ? Math.floor(Math.max(0, now.getTime() - new Date(lastVitDIso).getTime()) / 86_400_000)
+    : null;
+  const vitDDue = vitDDaysSince === null || vitDDaysSince >= 7;
+  const vitDDaysLeft = vitDDaysSince === null ? 0 : Math.max(0, 7 - vitDDaysSince);
+
+  const takeVitaminD = () => {
+    setState((prev) => ({
+      ...prev,
+      vitaminDLogs: [
+        { id: `vitd-${Date.now()}`, timestamp: new Date().toISOString() },
+        ...prev.vitaminDLogs,
+      ],
+    }));
+    flashStatus('VITAMIN D ABGEHAKT // NAECHSTE IN 7 TAGEN');
+  };
+
+  const undoVitaminD = () => {
+    if (state.vitaminDLogs.length === 0) return;
+    setState((prev) => ({
+      ...prev,
+      vitaminDLogs: prev.vitaminDLogs.slice(1),
+    }));
+    flashStatus('VITAMIN D UNDO');
+  };
+
+  const addFoodSource = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!foodName.trim()) return;
+    const item: FoodSourceItem = {
+      id: `food-${Date.now()}`,
+      name: foodName.trim().toUpperCase(),
+      category: foodCat,
+      kcalPer100g: Number(foodKcal) || 0,
+      proteinPer100g: Number(foodP) || 0,
+      carbsPer100g: Number(foodC) || 0,
+      fatPer100g: Number(foodF) || 0,
+    };
+    setState((prev) => ({ ...prev, foodSources: [...prev.foodSources, item] }));
+    setFoodName('');
+    setFoodKcal('');
+    setFoodP('');
+    setFoodC('');
+    setFoodF('');
+    flashStatus(`ADDED: ${item.name}`);
+  };
+
+  const deleteFoodSource = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      foodSources: prev.foodSources.filter((f) => f.id !== id),
+    }));
+  };
 
   const todayCaffeineEntries = useMemo(
     () =>
@@ -457,14 +533,35 @@ export default function App() {
           <span className="lcd-val">{disciplineStreak.days}D</span>
         </div>
         <div className="lcd-cell">
-          <span className="lcd-lbl">REM-KC</span>
-          <span className="lcd-val">{mealPlan.remaining.kcal}</span>
+          <span className="lcd-lbl">{state.hideNutrition ? 'ETHANOL' : 'REM-KC'}</span>
+          <span className="lcd-val">
+            {state.hideNutrition ? `${alcoholStreak.days}D` : mealPlan.remaining.kcal}
+          </span>
         </div>
       </div>
 
       {/* ================= TAB 1: OPS ================= */}
       {tab === 'ops' && (
         <>
+          {vitDDue && (
+            <div className="alert-box inverted" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+              <div>
+                <div className="alert-title">VITAMIN D FAELLIG [7D ZYKLUS]</div>
+                <div>
+                  {vitDDaysSince === null
+                    ? 'NOCH NICHT ABGEHAKT'
+                    : `LETZTE EINNAHME VOR ${vitDDaysSince} TAGEN`}
+                </div>
+              </div>
+              <button
+                className="c-btn"
+                style={{ background: 'var(--bg)', color: 'var(--fg)', borderColor: 'var(--bg)', whiteSpace: 'nowrap' }}
+                onClick={takeVitaminD}
+              >
+                [X] GENOMMEN
+              </button>
+            </div>
+          )}
           <section className="module">
             <div className="module-head">
               <span>{engine.alreadyTrainedToday ? 'MISSION: COMPLETE' : 'NEXT DEPLOYMENT [2X/WK]'}</span>
@@ -520,11 +617,12 @@ export default function App() {
             </div>
           </section>
 
-          {/* RATION TIMING (Auto-Synced Only, 100% Vegan) */}
+          {/* RATION TIMING (Auto-Synced Only, hidden when hideNutrition is enabled) */}
+          {!state.hideNutrition && (
           <section className="module">
             <div className="module-head">
               <span>RATION TIMING // FUEL WINDOW</span>
-              <span>VEGAN / AUTO</span>
+              <span>AUTO-SYNC</span>
             </div>
             <div className="module-body">
               <div className="dial-wrap">
@@ -627,6 +725,7 @@ export default function App() {
               </div>
             </div>
           </section>
+          )}
         </>
       )}
 
@@ -838,17 +937,17 @@ export default function App() {
         </>
       )}
 
-      {/* ================= TAB 3: RATION (AUTO-SYNCED ONLY + TARGETS) ================= */}
-      {tab === 'ration' && (
+      {/* ================= TAB 3: RATION (AUTO-SYNCED ONLY + TARGETS + CUSTOM FOOD DB) ================= */}
+      {tab === 'ration' && !state.hideNutrition && !rationSettingsOpen && (
         <>
           <section className="module">
             <div className="module-head">
-              <span>RATION SPECS [VEGAN]</span>
+              <span>RATION SPECS</span>
               <span>BW {state.bodyWeightKg}KG</span>
             </div>
             <div className="module-body">
               <div className="alert-box">
-                <div className="alert-title">30D BASELINE (HIST.)</div>
+                <div className="alert-title">30D BASELINE (AVERAGE)</div>
                 <div>
                   {HISTORICAL_30D_AVG.kcal} KC | P:{HISTORICAL_30D_AVG.protein}G | C:
                   {HISTORICAL_30D_AVG.carbs}G | F:{HISTORICAL_30D_AVG.fat}G
@@ -857,13 +956,14 @@ export default function App() {
 
               <div className="btn-row">
                 {[
-                  { lbl: 'TARGET (2150)', k: 2150, p: 200, c: 200, f: 47 },
-                  { lbl: '30D AVG (2178)', k: 2178, p: 180, c: 200, f: 56 },
-                  { lbl: 'MAINT (2600)', k: 2600, p: 200, c: 280, f: 65 },
+                  { lbl: 'CUT (1800)', k: 1800, p: 195, c: 145, f: 45 },
+                  { lbl: 'NORMAL (2100)', k: 2100, p: 200, c: 200, f: 47 },
+                  { lbl: 'MAINT (2400)', k: 2400, p: 200, c: 260, f: 55 },
+                  { lbl: 'AVG (2178)', k: 2178, p: 180, c: 200, f: 56 },
                 ].map((pr) => (
                   <button
                     key={pr.lbl}
-                    className="c-btn outline"
+                    className={`c-btn ${state.targets.kcal === pr.k ? 'active' : 'outline'}`}
                     onClick={() =>
                       setState((prev) => ({
                         ...prev,
@@ -974,7 +1074,133 @@ export default function App() {
               )}
             </div>
           </section>
+
+          <button
+            className="c-btn outline full"
+            style={{ marginBottom: 10 }}
+            onClick={() => setRationSettingsOpen(true)}
+          >
+            RATION-EINSTELLUNGEN [LEBENSMITTEL-LISTE] &gt;
+          </button>
         </>
+      )}
+
+      {/* ================= TAB 3B: RATION-EINSTELLUNGEN (CUSTOM FOOD LISTS) ================= */}
+      {tab === 'ration' && !state.hideNutrition && rationSettingsOpen && (
+        <section className="module">
+          <div className="module-head">
+            <span>RATION-EINSTELLUNGEN // QUELLEN</span>
+            <button className="c-btn outline" onClick={() => setRationSettingsOpen(false)}>
+              &lt; ZURUECK
+            </button>
+          </div>
+          <div className="module-body">
+            <div className="dim-text" style={{ marginBottom: 6 }}>
+              EIGENE LEBENSMITTEL PRO 100G (WERDEN FUER DEINE RATION-VORSCHLAEGE VERWENDET):
+            </div>
+
+            <div className="btn-row">
+              {(['protein', 'carbs', 'fat'] as FoodCategory[]).map((cat) => (
+                <button
+                  key={cat}
+                  className={`c-btn ${foodCat === cat ? 'active' : 'outline'}`}
+                  onClick={() => setFoodCat(cat)}
+                >
+                  {cat === 'protein' ? 'PROTEINQUELLE' : cat === 'carbs' ? 'CARB-QUELLE' : 'FETTQUELLE'}
+                </button>
+              ))}
+            </div>
+
+            {/* List for selected category */}
+            <div style={{ marginBottom: 10 }}>
+              {state.foodSources
+                .filter((f) => f.category === foodCat)
+                .map((f) => (
+                  <div
+                    key={f.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      padding: '6px 0',
+                      borderBottom: '1px solid var(--line)',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700 }}>{f.name}</div>
+                      <div className="dim-text">
+                        PRO 100G: {f.kcalPer100g}KC | P:{f.proteinPer100g}G | C:{f.carbsPer100g}G | F:{f.fatPer100g}G
+                      </div>
+                    </div>
+                    <button
+                      className="c-btn"
+                      style={{ padding: '1px 6px' }}
+                      onClick={() => deleteFoodSource(f.id)}
+                    >
+                      DEL
+                    </button>
+                  </div>
+                ))}
+            </div>
+
+            {/* Add new food form */}
+            <form
+              onSubmit={addFoodSource}
+              style={{
+                borderTop: '1px solid var(--line)',
+                paddingTop: 8,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <div className="dim-text">+ NEUES LEBENSMITTEL ({foodCat.toUpperCase()}) PRO 100G:</div>
+              <input
+                className="c-input"
+                placeholder="NAME (Z.B. TOFU / SUESSKARTOFFEL)"
+                value={foodName}
+                onChange={(e) => setFoodName(e.target.value)}
+              />
+              <div className="grid-2">
+                <input
+                  className="c-input"
+                  type="number"
+                  step="0.1"
+                  placeholder="KCAL / 100G"
+                  value={foodKcal}
+                  onChange={(e) => setFoodKcal(e.target.value)}
+                />
+                <input
+                  className="c-input"
+                  type="number"
+                  step="0.1"
+                  placeholder="PROTEIN / 100G"
+                  value={foodP}
+                  onChange={(e) => setFoodP(e.target.value)}
+                />
+                <input
+                  className="c-input"
+                  type="number"
+                  step="0.1"
+                  placeholder="CARBS / 100G"
+                  value={foodC}
+                  onChange={(e) => setFoodC(e.target.value)}
+                />
+                <input
+                  className="c-input"
+                  type="number"
+                  step="0.1"
+                  placeholder="FETT / 100G"
+                  value={foodF}
+                  onChange={(e) => setFoodF(e.target.value)}
+                />
+              </div>
+              <button type="submit" className="c-btn solid full">
+                LEBENSMITTEL SPEICHERN
+              </button>
+            </form>
+          </div>
+        </section>
       )}
 
       {/* ================= TAB 4: TRACK (3 DISCREET COUNTERS + SLEEP SCORE 3D AVG) ================= */}
@@ -1017,6 +1243,39 @@ export default function App() {
               <div className="alert-box" style={{ marginTop: 8 }}>
                 <div className="alert-title">STIM X SCHLAF EINFLUSS</div>
                 <div>{trackData.correlationNote}</div>
+              </div>
+            </div>
+          </section>
+
+          {/* 1.5 Weekly Vitamin D (Every 7 Days) */}
+          <section className="module">
+            <div className="module-head">
+              <span>VITAMIN D // 7-TAGE-INTERVALL</span>
+              <span>{vitDDue ? 'FAELLIG' : `IN ${vitDDaysLeft}D`}</span>
+            </div>
+            <div className="module-body">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <div>
+                  <div className="dim-text">STATUS</div>
+                  <div className="big-readout" style={{ margin: 0 }}>
+                    {vitDDue ? 'JETZT NEHMEN' : `OK // NOCH ${vitDDaysLeft} TAGE`}
+                  </div>
+                  <div className="dim-text" style={{ marginTop: 2 }}>
+                    {lastVitDIso
+                      ? `LETZTE: ${new Date(lastVitDIso).toLocaleDateString('de-DE')}`
+                      : 'NOCH NICHT GELOGGT'}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  <button className="c-btn solid" onClick={takeVitaminD}>
+                    [X] GENOMMEN
+                  </button>
+                  {state.vitaminDLogs.length > 0 && (
+                    <button className="c-btn" onClick={undoVitaminD}>
+                      UNDO
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </section>
@@ -1297,7 +1556,7 @@ export default function App() {
                   onChange={(e) => updateCustomColor('line', e.target.value)}
                 />
               </div>
-              <div className="color-row" style={{ borderBottom: 'none' }}>
+              <div className="color-row" style={{ borderBottom: '1px solid var(--line)' }}>
                 <span>SCHRIFTGROESSE ({state.theme.fontSizePx}PX)</span>
                 <div style={{ display: 'flex', gap: 4 }}>
                   {[11, 12, 13, 14].map((sz) => (
@@ -1316,12 +1575,37 @@ export default function App() {
                   ))}
                 </div>
               </div>
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                  paddingTop: 8,
+                  cursor: 'pointer',
+                }}
+              >
+                <span>ERNAEHRUNG / RATION AUSBLENDEN</span>
+                <input
+                  type="checkbox"
+                  checked={state.hideNutrition}
+                  onChange={(e) => {
+                    const hide = e.target.checked;
+                    setState((prev) => ({ ...prev, hideNutrition: hide }));
+                    if (hide) {
+                      setRationSettingsOpen(false);
+                      setTab((cur) => (cur === 'ration' ? 'ops' : cur));
+                    }
+                  }}
+                />
+              </label>
             </div>
           </section>
 
           <section className="module">
             <div className="module-head">
-              <span>TELEMETRY SYNC // YAZIO + GOOGLE HEALTH</span>
+              <span>TELEMETRY SYNC // YAZIO + HEALTH</span>
               <span>BRIDGE</span>
             </div>
             <div className="module-body">
@@ -1336,13 +1620,13 @@ export default function App() {
                     setTab('track');
                   }}
                 >
-                  LOAD DEMO SYNC [VEGAN + 3D SLEEP SCORE]
+                  LOAD DEMO SYNC [WEIGHT + 3D SLEEP SCORE]
                 </button>
               </div>
 
-              <div className="dim-text">SYNC-SCHEMA (INCL. SLEEP SCORE):</div>
+              <div className="dim-text">SYNC-SCHEMA (INCL. GEWICHT &amp; SLEEP SCORE):</div>
               <div className="code-block">
-                gymcoach://sync?kcal=1150&amp;protein=104&amp;carbs=126&amp;fat=23&amp;lastMeal=13:20&amp;steps=8400&amp;sleepScore=84&amp;sleepHours=7.4
+                gymcoach://sync?weight=88.0&amp;kcal=1150&amp;protein=104&amp;carbs=126&amp;fat=23&amp;lastMeal=14:15&amp;steps=8400&amp;sleepScore=84&amp;sleepHours=7.4
               </div>
 
               <textarea
@@ -1371,7 +1655,10 @@ export default function App() {
 
       {/* Casio Bottom Function Keys — Pure Text Only, 0 Symbols */}
       <nav className="watch-nav">
-        <div className="watch-nav-inner">
+        <div
+          className="watch-nav-inner"
+          style={{ gridTemplateColumns: state.hideNutrition ? 'repeat(4, 1fr)' : 'repeat(5, 1fr)' }}
+        >
           <button className={`nav-key ${tab === 'ops' ? 'active' : ''}`} onClick={() => setTab('ops')}>
             OPS
           </button>
@@ -1381,12 +1668,14 @@ export default function App() {
           >
             TRAIN
           </button>
-          <button
-            className={`nav-key ${tab === 'ration' ? 'active' : ''}`}
-            onClick={() => setTab('ration')}
-          >
-            RATION
-          </button>
+          {!state.hideNutrition && (
+            <button
+              className={`nav-key ${tab === 'ration' ? 'active' : ''}`}
+              onClick={() => setTab('ration')}
+            >
+              RATION
+            </button>
+          )}
           <button
             className={`nav-key ${tab === 'track' ? 'active' : ''}`}
             onClick={() => setTab('track')}

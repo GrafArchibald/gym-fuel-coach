@@ -81,6 +81,23 @@ export interface DisciplineEntry {
   timestamp: string; // ISO
 }
 
+export interface VitaminDEntry {
+  id: string;
+  timestamp: string; // ISO
+}
+
+export type FoodCategory = 'protein' | 'carbs' | 'fat';
+
+export interface FoodSourceItem {
+  id: string;
+  name: string;
+  category: FoodCategory;
+  kcalPer100g: number;
+  proteinPer100g: number;
+  carbsPer100g: number;
+  fatPer100g: number;
+}
+
 export interface SleepRecord {
   date: string; // YYYY-MM-DD
   score: number; // 0-100 Google Health Sleep Score
@@ -171,11 +188,14 @@ export interface AppState {
   alcoholStartAt: string;
   disciplineLogs: DisciplineEntry[];
   disciplineStartAt: string;
+  vitaminDLogs: VitaminDEntry[];
   sleepLogs: SleepRecord[];
   health: HealthSnapshot;
   targets: MacroTargets;
   bodyWeightKg: number;
   theme: ThemeConfig;
+  hideNutrition: boolean;
+  foodSources: FoodSourceItem[];
   gymTime: string;
   isRestDay: boolean;
   selectedWorkoutId: string | null;

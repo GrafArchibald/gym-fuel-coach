@@ -25,9 +25,9 @@ describe('defaultPlan – Ruben per-set pyramid & nutrition defaults', () => {
     ]);
   });
 
-  it('initializes Ruben nutrition targets (2150 kcal, 200P, 200C, 47F, 88kg) and night-red Casio theme', () => {
+  it('initializes Ruben nutrition targets (2100 kcal, 200P, 200C, 47F, 88kg) and night-red Casio theme', () => {
     const s = createInitialState();
-    expect(s.targets.kcal).toBe(2150);
+    expect(s.targets.kcal).toBe(2100);
     expect(s.targets.protein).toBe(200);
     expect(s.targets.carbs).toBe(200);
     expect(s.targets.fat).toBe(47);
@@ -62,23 +62,40 @@ describe('workoutEngine – 2x/week adaptive recommendations & extraMuscles', ()
   });
 });
 
-describe('mealPlanner – 100% vegan meal suggestions & timing', () => {
-  const targets = { kcal: 2150, protein: 200, carbs: 200, fat: 47, addActiveKcalBonus: false };
+describe('mealPlanner – max-fasting pre-gym, custom foods & strict 22:00 cutoff', () => {
+  const targets = { kcal: 2100, protein: 200, carbs: 200, fat: 47, addActiveKcalBonus: false };
 
-  it('uses exclusively vegan meal suggestions (no meat/dairy/honey/whey)', () => {
+  it('fasts until 16:00 for a 17:00 gym session using Ruben food sources (no rice/banana/agave/meat)', () => {
     const plan = buildDailyMealPlan({
       nowMinutes: 11 * 60,
-      gymMinutes: 18 * 60,
+      gymMinutes: 17 * 60,
       isRestDay: false,
       mealsToday: [],
       targets,
       selectedWorkoutTitle: 'BEINE',
       selectedWorkoutId: 'legs',
     });
-    const allText = plan.timeline.map((s) => s.suggestion.toLowerCase()).join(' ');
-    expect(allText).not.toMatch(/hähnchen|lachs|whey|eier|honig|magerquark/);
+    const allText = plan.timeline.map((s) => `${s.title} ${s.suggestion}`.toLowerCase()).join(' ');
+    expect(allText).not.toMatch(/hähnchen|lachs|whey|eier|honig|magerquark|reis|banane|agave|vegan/);
+    expect(allText).toMatch(/sojagranulat|kartoffeln|sojajoghurt/);
     const plannedMeals = plan.timeline.filter((s) => s.type !== 'gym' && s.type !== 'eaten');
-    expect(plannedMeals.reduce((acc, s) => acc + s.kcal, 0)).toBe(2150);
+    expect(plannedMeals[0].time).toBe('16:00');
+    expect(plannedMeals.reduce((acc, s) => acc + s.kcal, 0)).toBe(2100);
+  });
+
+  it('enforces strict 22:00 cutoff when gym ends late (21:00 gym -> no post-workout meal after 22:00)', () => {
+    const plan = buildDailyMealPlan({
+      nowMinutes: 18 * 60,
+      gymMinutes: 21 * 60,
+      isRestDay: false,
+      mealsToday: [],
+      targets,
+      selectedWorkoutTitle: 'PUSH',
+      selectedWorkoutId: 'push',
+    });
+    const cutoff = plan.timeline.find((s) => s.id === 'cutoff-2200');
+    expect(cutoff).toBeDefined();
+    expect(plan.timeline.some((s) => s.type === 'post_meal')).toBe(false);
   });
 });
 
@@ -113,10 +130,11 @@ describe('caffeineSleep – 3-day Sleep Score average, caffeine decay & clean st
   });
 });
 
-describe('healthSync – sleepScore & vegan Yazio parsing', () => {
-  it('parses sleepScore and sleepHistory into SleepRecord entries', () => {
-    const url = 'gymcoach://sync?kcal=1150&protein=104&lastMeal=13:20&steps=8400&sleepScore=84&sleepHours=7.4';
+describe('healthSync – sleepScore, weight & Yazio parsing', () => {
+  it('parses bodyWeightKg, sleepScore and meals from sync URL', () => {
+    const url = 'gymcoach://sync?weight=87.4&kcal=1150&protein=104&lastMeal=14:20&steps=8400&sleepScore=84&sleepHours=7.4';
     const parsed = parseHealthSyncPayload(url, '2026-12-05');
+    expect(parsed?.bodyWeightKg).toBe(87.4);
     expect(parsed?.sleepRecords.length).toBe(1);
     expect(parsed?.sleepRecords[0].score).toBe(84);
   });
