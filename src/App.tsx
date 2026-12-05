@@ -996,24 +996,55 @@ export default function App() {
                       </button>
                     ))}
                   </div>
-                  <div className="btn-row" style={{ alignItems: 'center' }}>
-                    {['15', '20', '30', '45', '60'].map((m) => (
-                      <button
-                        key={m}
-                        className={`c-btn ${cardioDurationMin === m ? 'active' : ''}`}
-                        onClick={() => setCardioDurationMin(m)}
-                      >
-                        {m}M
-                      </button>
-                    ))}
-                    <input
-                      className="c-input"
-                      type="number"
-                      style={{ width: 64, padding: '4px 6px' }}
-                      value={cardioDurationMin}
-                      onChange={(e) => setCardioDurationMin(e.target.value)}
-                      placeholder="MIN"
-                    />
+                  <div className="dial-wrap" style={{ marginTop: 4 }}>
+                    <div className="dial-readout-row">
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                        <span className="dim-text">DAUER [5M STEP]:</span>
+                        <span className="dial-time-big">{cardioDurationMin} MIN</span>
+                      </div>
+                      <div style={{ display: 'flex', gap: 4 }}>
+                        <button
+                          className="c-btn"
+                          style={{ padding: '2px 6px', fontSize: '0.75em' }}
+                          onClick={() =>
+                            setCardioDurationMin(String(Math.max(5, (Number(cardioDurationMin) || 30) - 5)))
+                          }
+                        >
+                          -5
+                        </button>
+                        <button
+                          className="c-btn"
+                          style={{ padding: '2px 6px', fontSize: '0.75em' }}
+                          onClick={() =>
+                            setCardioDurationMin(String(Math.min(120, (Number(cardioDurationMin) || 30) + 5)))
+                          }
+                        >
+                          +5
+                        </button>
+                      </div>
+                    </div>
+                    <div className="dial-track-box">
+                      <div className="dial-ticks">
+                        {Array.from({ length: 24 }, (_, i) => (i + 1) * 5).map((m) => (
+                          <div
+                            key={m}
+                            className={`dial-tick ${m % 15 === 0 ? 'major' : ''} ${
+                              Number(cardioDurationMin) === m ? 'active' : ''
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <input
+                        type="range"
+                        aria-label="Cardio Minuten"
+                        className="dial-range-invisible"
+                        min={5}
+                        max={120}
+                        step={5}
+                        value={Number(cardioDurationMin) || 30}
+                        onChange={(e) => setCardioDurationMin(e.target.value)}
+                      />
+                    </div>
                   </div>
                   <button className="c-btn solid full" onClick={logCardioSession}>
                     [X] CARDIO ABSCHLIESSEN [{cardioType} // {cardioDurationMin}M]
