@@ -80,11 +80,11 @@ function SegmentedBar({ value, max }: { value: number; max: number }) {
 }
 
 const CAFFEINE_PRESETS = [
-  { label: 'ENERGY MW', mg: 160 },
-  { label: 'ENERGY RB', mg: 80 },
-  { label: 'ESPRESSO', mg: 65 },
-  { label: 'KAFFEE', mg: 95 },
-  { label: 'BOOSTER', mg: 200 },
+  { label: 'MW', mg: 160 },
+  { label: 'RB', mg: 80 },
+  { label: 'ESPR', mg: 65 },
+  { label: 'KAFF', mg: 95 },
+  { label: 'BOOST', mg: 200 },
 ];
 
 export default function App() {
@@ -110,6 +110,13 @@ export default function App() {
   const [foodP, setFoodP] = useState('');
   const [foodC, setFoodC] = useState('');
   const [foodF, setFoodF] = useState('');
+
+  // TRAIN plan editor sub-page
+  const [trainSettingsOpen, setTrainSettingsOpen] = useState(false);
+  const [editExName, setEditExName] = useState('');
+  const [editExSets, setEditExSets] = useState('3');
+  const [editExReps, setEditExReps] = useState('12-10-8');
+  const [editExWeight, setEditExWeight] = useState('');
 
   const flashStatus = (msg: string) => {
     setStatusMsg(msg);
@@ -318,6 +325,79 @@ export default function App() {
       ...prev,
       foodSources: prev.foodSources.filter((f) => f.id !== id),
     }));
+  };
+
+  const moveTemplateExercise = (workoutId: string, exIdx: number, dir: -1 | 1) => {
+    setState((prev) => ({
+      ...prev,
+      templates: prev.templates.map((t) => {
+        if (t.id !== workoutId) return t;
+        const target = exIdx + dir;
+        if (target < 0 || target >= t.exercises.length) return t;
+        const next = [...t.exercises];
+        const [item] = next.splice(exIdx, 1);
+        next.splice(target, 0, item);
+        return { ...t, exercises: next };
+      }),
+    }));
+  };
+
+  const updateTemplateExercise = (
+    workoutId: string,
+    exId: string,
+    patch: Partial<{ name: string; sets: number; reps: string; weight: string; note: string }>
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      templates: prev.templates.map((t) =>
+        t.id !== workoutId
+          ? t
+          : {
+              ...t,
+              exercises: t.exercises.map((ex) => (ex.id === exId ? { ...ex, ...patch } : ex)),
+            }
+      ),
+    }));
+  };
+
+  const deleteTemplateExercise = (workoutId: string, exId: string) => {
+    setState((prev) => ({
+      ...prev,
+      templates: prev.templates.map((t) =>
+        t.id !== workoutId ? t : { ...t, exercises: t.exercises.filter((e) => e.id !== exId) }
+      ),
+    }));
+  };
+
+  const addTemplateExercise = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editExName.trim()) return;
+    const setsNum = Math.max(1, Number(editExSets) || 3);
+    setState((prev) => ({
+      ...prev,
+      templates: prev.templates.map((t) =>
+        t.id !== activeWorkout.id
+          ? t
+          : {
+              ...t,
+              exercises: [
+                ...t.exercises,
+                {
+                  id: `${t.id}-${Date.now()}`,
+                  name: editExName.trim().toUpperCase(),
+                  sets: setsNum,
+                  reps: editExReps.trim() || '10',
+                  weight: editExWeight.trim() || 'BW',
+                  setPlan: [],
+                  tag: 'fest',
+                },
+              ],
+            }
+      ),
+    }));
+    setEditExName('');
+    setEditExWeight('');
+    flashStatus('UEBUNG HINZUGEFUEGT');
   };
 
   const todayCaffeineEntries = useMemo(
@@ -771,7 +851,7 @@ export default function App() {
       )}
 
       {/* ================= TAB 2: TRAIN (SIMPLE CHECK-OFF ONLY + EXTRA MUSCLES) ================= */}
-      {tab === 'train' && (
+      {tab === 'train' && !trainSettingsOpen && (
         <>
           <section className="module">
             <div className="module-head">
@@ -975,7 +1055,150 @@ export default function App() {
               </div>
             </section>
           )}
+
+          <button
+            className="c-btn outline full"
+            style={{ marginBottom: 10 }}
+            onClick={() => setTrainSettingsOpen(true)}
+          >
+            TRAIN-EINSTELLUNGEN [PLAN BEARBEITEN] &gt;
+          </button>
         </>
+      )}
+
+      {/* ================= TAB 2B: TRAIN-EINSTELLUNGEN (FULL PLAN EDITOR) ================= */}
+      {tab === 'train' && trainSettingsOpen && (
+        <section className="module">
+          <div className="module-head">
+            <span>TRAIN-EINSTELLUNGEN // PLAN</span>
+            <button className="c-btn outline" onClick={() => setTrainSettingsOpen(false)}>
+              &lt; ZURUECK
+            </button>
+          </div>
+          <div className="module-body">
+            <div className="btn-row">
+              {state.templates.map((t) => (
+                <button
+                  key={t.id}
+                  className={`c-btn ${activeWorkout.id === t.id ? 'active' : 'outline'}`}
+                  onClick={() => setState((prev) => ({ ...prev, selectedWorkoutId: t.id }))}
+                >
+                  {t.shortTitle}
+                </button>
+              ))}
+            </div>
+
+            {activeWorkout.exercises.map((ex, idx) => (
+              <div key={ex.id} className="ex-block">
+                <div style={{ display: 'flex', gap: 4, marginBottom: 5 }}>
+                  <button
+                    className="c-btn"
+                    style={{ padding: '2px 5px' }}
+                    disabled={idx === 0}
+                    onClick={() => moveTemplateExercise(activeWorkout.id, idx, -1)}
+                  >
+                    ^
+                  </button>
+                  <button
+                    className="c-btn"
+                    style={{ padding: '2px 5px' }}
+                    disabled={idx === activeWorkout.exercises.length - 1}
+                    onClick={() => moveTemplateExercise(activeWorkout.id, idx, 1)}
+                  >
+                    v
+                  </button>
+                  <input
+                    className="c-input"
+                    value={ex.name}
+                    onChange={(e) =>
+                      updateTemplateExercise(activeWorkout.id, ex.id, {
+                        name: e.target.value.toUpperCase(),
+                      })
+                    }
+                  />
+                  <button
+                    className="c-btn"
+                    style={{ padding: '2px 6px' }}
+                    onClick={() => deleteTemplateExercise(activeWorkout.id, ex.id)}
+                  >
+                    X
+                  </button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '52px 1fr 1fr', gap: 4 }}>
+                  <input
+                    className="c-input"
+                    type="number"
+                    value={ex.sets}
+                    onChange={(e) =>
+                      updateTemplateExercise(activeWorkout.id, ex.id, {
+                        sets: Math.max(1, Number(e.target.value) || 1),
+                      })
+                    }
+                  />
+                  <input
+                    className="c-input"
+                    placeholder="WDH"
+                    value={ex.reps}
+                    onChange={(e) =>
+                      updateTemplateExercise(activeWorkout.id, ex.id, { reps: e.target.value })
+                    }
+                  />
+                  <input
+                    className="c-input"
+                    placeholder="KG"
+                    value={ex.weight}
+                    onChange={(e) =>
+                      updateTemplateExercise(activeWorkout.id, ex.id, { weight: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+            ))}
+
+            <form
+              onSubmit={addTemplateExercise}
+              style={{
+                borderTop: '1px solid var(--line)',
+                paddingTop: 8,
+                marginTop: 8,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <div className="dim-text">+ NEUE UEBUNG FUER {activeWorkout.shortTitle}:</div>
+              <input
+                className="c-input"
+                placeholder="UEBUNGSNAME"
+                value={editExName}
+                onChange={(e) => setEditExName(e.target.value)}
+              />
+              <div style={{ display: 'grid', gridTemplateColumns: '52px 1fr 1fr', gap: 4 }}>
+                <input
+                  className="c-input"
+                  type="number"
+                  value={editExSets}
+                  onChange={(e) => setEditExSets(e.target.value)}
+                />
+                <input
+                  className="c-input"
+                  placeholder="WDH (12-10-8)"
+                  value={editExReps}
+                  onChange={(e) => setEditExReps(e.target.value)}
+                />
+                <input
+                  className="c-input"
+                  placeholder="KG (60-70-80)"
+                  value={editExWeight}
+                  onChange={(e) => setEditExWeight(e.target.value)}
+                />
+              </div>
+              <button type="submit" className="c-btn solid full">
+                UEBUNG SPEICHERN
+              </button>
+            </form>
+          </div>
+        </section>
       )}
 
       {/* ================= TAB 3: RATION (AUTO-SYNCED ONLY + TARGETS + CUSTOM FOOD DB) ================= */}
@@ -1416,14 +1639,22 @@ export default function App() {
                 </div>
               )}
 
-              <div className="btn-row">
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(5, 1fr)',
+                  gap: 3,
+                  marginBottom: 8,
+                }}
+              >
                 {CAFFEINE_PRESETS.map((p) => (
                   <button
                     key={p.label}
                     className="c-btn outline"
+                    style={{ padding: '5px 2px', fontSize: '0.72em', textAlign: 'center' }}
                     onClick={() => logCaffeine(p.mg, p.label)}
                   >
-                    +{p.label} [{p.mg}]
+                    {p.label} {p.mg}
                   </button>
                 ))}
               </div>
