@@ -56,20 +56,21 @@ body,
 }
 
 .is-ios-native .watch-top-pinned {
-  padding: 15px 14px 8px;
+  padding: 16px 22px 8px;
 }
 
 .island-bar {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .is-ios-native .island-bar {
-  grid-template-columns: 1fr 126px 1fr;
+  grid-template-columns: 1fr 114px 1fr;
   align-items: center;
   min-height: 36px;
+  gap: 4px;
 }
 
 .island-gap {
@@ -83,6 +84,7 @@ body,
 .island-right {
   text-align: right;
   line-height: 1.25;
+  padding-right: 2px;
 }
 
 .casio-scroll {
@@ -165,9 +167,9 @@ body,
 }
 
 .watch-clock {
-  font-size: 1.18em;
+  font-size: 1.02em;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.03em;
   line-height: 1.1;
   white-space: nowrap;
 }
