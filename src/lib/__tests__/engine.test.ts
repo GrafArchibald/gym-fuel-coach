@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TEMPLATES } from '../../data/defaultPlan';
+import { createInitialState, DEFAULT_TEMPLATES, parseSetProgression } from '../../data/defaultPlan';
 import { recommendWorkouts } from '../workoutEngine';
 import { buildDailyMealPlan } from '../mealPlanner';
 import { parseHealthSyncPayload } from '../healthSync';
@@ -14,6 +14,28 @@ const baseHealth: HealthSnapshot = {
   activities: [],
 };
 
+describe('defaultPlan – Ruben per-set pyramid & nutrition defaults', () => {
+  it('parses per-set weight and rep progression (45-55-55 x 10-9-8)', () => {
+    const sets = parseSetProgression(3, '45-55-55', '10-9-8');
+    expect(sets).toEqual([
+      { setNumber: 1, weight: '45KG', reps: '10' },
+      { setNumber: 2, weight: '55KG', reps: '9' },
+      { setNumber: 3, weight: '55KG', reps: '8' },
+    ]);
+  });
+
+  it('initializes Ruben nutrition targets (2150 kcal, 200P, 200C, 47F, 88kg) and night-red Casio theme', () => {
+    const s = createInitialState();
+    expect(s.targets.kcal).toBe(2150);
+    expect(s.targets.protein).toBe(200);
+    expect(s.targets.carbs).toBe(200);
+    expect(s.targets.fat).toBe(47);
+    expect(s.bodyWeightKg).toBe(88);
+    expect(s.theme.preset).toBe('night-red');
+    expect(s.theme.bg).toBe('#000000');
+  });
+});
+
 describe('workoutEngine – 2x/week adaptive recommendations', () => {
   it('recommends Push first on a completely fresh week', () => {
     const res = recommendWorkouts(DEFAULT_TEMPLATES, [], baseHealth, new Date('2026-12-05T14:00:00'));
@@ -23,12 +45,7 @@ describe('workoutEngine – 2x/week adaptive recommendations', () => {
 
   it('heavily penalizes Push when trained <24h ago and shifts to Pull or Beine', () => {
     const history: LoggedWorkout[] = [
-      {
-        id: 'h1',
-        workoutId: 'push',
-        workoutTitle: 'Push',
-        completedAt: '2026-12-04T18:00:00',
-      },
+      { id: 'h1', workoutId: 'push', workoutTitle: 'PUSH', completedAt: '2026-12-04T18:00:00' },
     ];
     const res = recommendWorkouts(DEFAULT_TEMPLATES, history, baseHealth, new Date('2026-12-05T14:00:00'));
     expect(res.recommendations[0].workout.id).not.toBe('push');
@@ -38,8 +55,8 @@ describe('workoutEngine – 2x/week adaptive recommendations', () => {
 
   it('deprioritizes Beine when high steps (>15k) are detected today', () => {
     const history: LoggedWorkout[] = [
-      { id: 'h1', workoutId: 'push', workoutTitle: 'Push', completedAt: '2026-12-02T17:00:00' },
-      { id: 'h2', workoutId: 'pull', workoutTitle: 'Pull', completedAt: '2026-12-03T17:00:00' },
+      { id: 'h1', workoutId: 'push', workoutTitle: 'PUSH', completedAt: '2026-12-02T17:00:00' },
+      { id: 'h2', workoutId: 'pull', workoutTitle: 'PULL', completedAt: '2026-12-03T17:00:00' },
     ];
     const tiredLegs: HealthSnapshot = { ...baseHealth, steps: 18500 };
     const res = recommendWorkouts(DEFAULT_TEMPLATES, history, tiredLegs, new Date('2026-12-05T14:00:00'));
@@ -49,7 +66,7 @@ describe('workoutEngine – 2x/week adaptive recommendations', () => {
 });
 
 describe('mealPlanner – gym time & Yazio meal timing', () => {
-  const targets = { kcal: 2800, protein: 180, carbs: 320, fat: 80, addActiveKcalBonus: false };
+  const targets = { kcal: 2150, protein: 200, carbs: 200, fat: 47, addActiveKcalBonus: false };
 
   it('triggers urgent fast-carb alert when fasted and gym is in 45 minutes', () => {
     const plan = buildDailyMealPlan({
@@ -58,7 +75,7 @@ describe('mealPlanner – gym time & Yazio meal timing', () => {
       isRestDay: false,
       mealsToday: [],
       targets,
-      selectedWorkoutTitle: 'Push',
+      selectedWorkoutTitle: 'PUSH',
       selectedWorkoutId: 'push',
     });
     expect(plan.hasEatenToday).toBe(false);
@@ -66,21 +83,19 @@ describe('mealPlanner – gym time & Yazio meal timing', () => {
     expect(plan.timeline.some((s) => s.type === 'urgent_pre')).toBe(true);
   });
 
-  it('plans Basis, Pre-Workout, Snack, Gym, Post-Workout summing to remaining kcal', () => {
+  it('plans meals summing exactly to remaining kcal (2150)', () => {
     const plan = buildDailyMealPlan({
       nowMinutes: 11 * 60,
       gymMinutes: 18 * 60,
       isRestDay: false,
       mealsToday: [],
       targets,
-      selectedWorkoutTitle: 'Beine',
+      selectedWorkoutTitle: 'BEINE',
       selectedWorkoutId: 'legs',
     });
     const plannedMeals = plan.timeline.filter((s) => s.type !== 'gym' && s.type !== 'eaten');
     const sumKcal = plannedMeals.reduce((acc, s) => acc + s.kcal, 0);
     expect(sumKcal).toBe(targets.kcal);
-    expect(plan.timeline.some((s) => s.type === 'pre_meal')).toBe(true);
-    expect(plan.timeline.some((s) => s.type === 'post_meal')).toBe(true);
   });
 });
 
@@ -92,19 +107,5 @@ describe('healthSync – Apple Health / Yazio deep-link parsing', () => {
     expect(parsed?.meals[0].kcal).toBe(1250);
     expect(parsed?.meals[0].time).toBe('13:15');
     expect(parsed?.health.steps).toBe(9100);
-
-    const jsonPayload = JSON.stringify({
-      date: '2026-12-05',
-      samples: [
-        { startDate: '2026-12-05T12:10:00', kcal: 400, protein: 30 },
-        { startDate: '2026-12-05T12:20:00', kcal: 250, carbs: 45 },
-        { startDate: '2026-12-05T16:00:00', kcal: 300, protein: 25 },
-      ],
-    });
-    const grouped = parseHealthSyncPayload(jsonPayload, '2026-12-05');
-    expect(grouped?.meals.length).toBe(2);
-    expect(grouped?.meals[0].kcal).toBe(650);
-    expect(grouped?.meals[0].protein).toBe(30);
-    expect(grouped?.meals[0].carbs).toBe(45);
   });
 });

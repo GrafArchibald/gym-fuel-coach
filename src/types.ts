@@ -10,6 +10,12 @@ export type MuscleGroup =
 
 export type ExerciseTag = 'fest' | 'optional' | 'supersatz' | 'variante';
 
+export interface SetSpec {
+  setNumber: number;
+  weight: string;
+  reps: string;
+}
+
 export interface ExerciseItem {
   id: string;
   name: string;
@@ -18,6 +24,7 @@ export interface ExerciseItem {
   sets: number;
   reps: string;
   weight: string;
+  setPlan: SetSpec[];
   tag: ExerciseTag;
   note?: string;
 }
@@ -27,7 +34,6 @@ export interface WorkoutTemplate {
   title: string;
   shortTitle: string;
   subtitle: string;
-  accent: string;
   muscleWeights: Partial<Record<MuscleGroup, number>>;
   exercises: ExerciseItem[];
 }
@@ -36,7 +42,7 @@ export interface LoggedWorkout {
   id: string;
   workoutId: string;
   workoutTitle: string;
-  completedAt: string; // ISO string
+  completedAt: string;
   includedOptional?: boolean;
   durationMinutes?: number;
   notes?: string;
@@ -44,8 +50,8 @@ export interface LoggedWorkout {
 
 export interface MealEntry {
   id: string;
-  date: string; // YYYY-MM-DD
-  time: string; // HH:MM
+  date: string;
+  time: string;
   label: string;
   kcal: number;
   protein: number;
@@ -55,7 +61,7 @@ export interface MealEntry {
 }
 
 export interface HealthSnapshot {
-  date: string; // YYYY-MM-DD
+  date: string;
   syncedAt?: string;
   steps: number;
   activeKcal: number;
@@ -71,6 +77,16 @@ export interface MacroTargets {
   carbs: number;
   fat: number;
   addActiveKcalBonus: boolean;
+}
+
+export interface ThemeConfig {
+  preset: 'night-red' | 'casio-white' | 'mil-amber' | 'lcd-green' | 'custom';
+  bg: string;
+  fg: string;
+  dim: string;
+  line: string;
+  panel: string;
+  fontSizePx: number;
 }
 
 export interface MuscleStat {
@@ -92,7 +108,7 @@ export interface WorkoutRecommendation {
 
 export interface PlannedMealSlot {
   id: string;
-  time: string; // HH:MM
+  time: string;
   endTime?: string;
   title: string;
   type: 'eaten' | 'pre_meal' | 'pre_snack' | 'urgent_pre' | 'gym' | 'post_meal' | 'meal';
@@ -123,7 +139,9 @@ export interface AppState {
   meals: MealEntry[];
   health: HealthSnapshot;
   targets: MacroTargets;
-  gymTime: string; // HH:MM
+  bodyWeightKg: number;
+  theme: ThemeConfig;
+  gymTime: string;
   isRestDay: boolean;
   selectedWorkoutId: string | null;
   activeSessionChecks: Record<string, boolean[]>;
