@@ -60,6 +60,14 @@ export const CASIO_THEME_PRESETS: Record<Exclude<CasioThemeConfig['preset'], 'cu
     accent2: '#3b82b8',
     accent3: '#c4a265',
   },
+  illuminator: {
+    preset: 'illuminator',
+    lcdBg: '#bcc3bc',
+    ink: '#111412',
+    accent1: '#8fa8db',
+    accent2: '#8fa8db',
+    accent3: '#d4b25c',
+  },
   'retro-amber': {
     preset: 'retro-amber',
     lcdBg: '#cfb17a',

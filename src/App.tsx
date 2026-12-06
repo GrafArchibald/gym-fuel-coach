@@ -224,6 +224,7 @@ function CasioFaceplateStrip({
   recommendedStatus,
   recoveryPct,
   seconds,
+  nowMinutes,
   onTapNext,
   onRecalibrate,
 }: {
@@ -231,6 +232,7 @@ function CasioFaceplateStrip({
   recommendedStatus: string;
   recoveryPct: number;
   seconds: number;
+  nowMinutes: number;
   onTapNext: () => void;
   onRecalibrate: () => void;
 }) {
@@ -239,8 +241,17 @@ function CasioFaceplateStrip({
   const hy = (24 + Math.sin(angleRad) * 14).toFixed(1);
   const circ = 2 * Math.PI * 17;
   const dashOffset = circ * (1 - Math.min(100, Math.max(0, recoveryPct)) / 100);
-  // Every second one more bar fills black (1 -> 2 -> 3 -> 4 -> 1)
-  const filledBars = (seconds % 4) + 1;
+  // 5-step sequence: 0 (all empty) -> 1 -> 2 -> 3 -> 4 -> 0
+  const filledBars = seconds % 5;
+
+  // Unlabeled Casio 16-segment day progress bar (07:00 -> 23:00 = 16 hours)
+  const dayStart = 7 * 60;
+  const dayEnd = 23 * 60;
+  const totalSlots = 16;
+  const ratio = Math.min(1, Math.max(0, (nowMinutes - dayStart) / (dayEnd - dayStart)));
+  const exactFilled = ratio * totalSlots;
+  const fullCount = Math.floor(exactFilled);
+  const partialPct = Math.round((exactFilled - fullCount) * 100);
 
   return (
     <div className="casio-faceplate">
@@ -273,9 +284,31 @@ function CasioFaceplateStrip({
       </div>
 
       <div className="casio-fp-center" onClick={onRecalibrate} title="Tippen um 3D-Winkel neu zu kalibrieren">
-        <div className="casio-brand-white">GYM-OPS</div>
-        <div className="casio-brand-red">3000</div>
-        <div className="casio-fp-sub">WR 100M // 3D LCD</div>
+        <div className="casio-daybar-win" aria-hidden="true">
+          <div className="casio-daybar-grid">
+            {Array.from({ length: totalSlots }).map((_, i) => {
+              const isFull = i < fullCount;
+              const isCurrent = i === fullCount && nowMinutes >= dayStart && nowMinutes < dayEnd;
+              return (
+                <div key={i} className={`casio-day-cell ${isFull ? 'full' : ''}`}>
+                  {isCurrent && (
+                    <div
+                      className="casio-day-cell-part"
+                      style={{ height: `${Math.max(18, partialPct)}%` }}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div className="casio-daybar-ticks">
+            <span className="major" />
+            <span />
+            <span className="major" />
+            <span />
+            <span className="major" />
+          </div>
+        </div>
       </div>
 
       <div className="casio-fp-right">
@@ -600,14 +633,15 @@ export default function App() {
     let lastAppliedY = 99;
     let webBaseGamma: number | null = null;
     let webBaseBeta: number | null = null;
+    let webHighTiltStart: number | null = null;
 
     const applyVars = (nx: number, ny: number) => {
       // Resting posture (0, 0) casts a subtle classy Casio drop shadow directly beneath the text;
-      // tilting the phone shifts the shadow sharply in 3D like real recessed LCD glass.
-      const sx = (1.3 - nx * 3.4).toFixed(2);
-      const sy = (1.8 - ny * 3.4).toFixed(2);
-      const bx = (2.8 - nx * 4.0).toFixed(2);
-      const by = (3.8 - ny * 4.0).toFixed(2);
+      // tilting the phone shifts the shadow in 3D like real recessed LCD glass.
+      const sx = (1.25 - nx * 3.1).toFixed(2);
+      const sy = (1.75 - ny * 3.1).toFixed(2);
+      const bx = (2.3 - nx * 3.3).toFixed(2);
+      const by = (3.1 - ny * 3.3).toFixed(2);
       const sheenX = (30 + nx * 28).toFixed(1);
       const sheenY = (18 + ny * 24).toFixed(1);
       root.style.setProperty('--lcd-sx', `${sx}px`);
@@ -655,8 +689,21 @@ export default function App() {
       }
       const dg = e.gamma - webBaseGamma;
       const db = e.beta - webBaseBeta;
-      webBaseGamma += dg * 0.005;
-      webBaseBeta += db * 0.005;
+      const mag = Math.hypot(dg, db);
+      const ts = performance.now();
+      if (mag > 14) {
+        if (webHighTiltStart !== null && ts - webHighTiltStart >= 5000) {
+          webBaseGamma = e.gamma;
+          webBaseBeta = e.beta;
+          webHighTiltStart = null;
+          targetX = 0;
+          targetY = 0;
+          return;
+        }
+        if (webHighTiltStart === null) webHighTiltStart = ts;
+      } else {
+        webHighTiltStart = null;
+      }
       targetX = Math.max(-1, Math.min(1, dg / 28));
       targetY = Math.max(-1, Math.min(1, db / 28));
     };
@@ -1382,6 +1429,7 @@ export default function App() {
             recommendedStatus={algoNextStatus}
             recoveryPct={avgRecoveryPct}
             seconds={now.getSeconds()}
+            nowMinutes={nowMinutes}
             onTapNext={() => {
               if (!engine.restRecommended && topRec) {
                 setState((prev) => ({
@@ -2874,7 +2922,7 @@ export default function App() {
                   <div className="alert-box" style={{ marginBottom: 8 }}>
                     <div className="alert-title">3D NEIGUNGS-SCHATTEN [AUTO-KALIBRIERT]</div>
                     <div style={{ marginBottom: 6 }}>
-                      KALIBRIERT SICH BEI JEDEM APP-START AUTOMATISCH AUF DEINE HALTEPOSITION.
+                      KALIBRIERT SICH BEI APP-START &amp; NACH 5 SEK. STARKER NEIGUNG AUTOMATISCH NEU.
                     </div>
                     <button className="c-btn outline full" onClick={recalibrateLcdTilt}>
                       NULLPUNKT JETZT NEU KALIBRIEREN
@@ -2882,9 +2930,15 @@ export default function App() {
                   </div>
 
                   <div className="dim-text" style={{ marginBottom: 4 }}>
-                    CASIO LCD 3000 VORLAGEN
+                    CASIO LCD VORLAGEN
                   </div>
                   <div className="btn-row">
+                    <button
+                      className={`c-btn ${state.casioTheme.preset === 'illuminator' ? 'active' : ''}`}
+                      onClick={() => setCasioPreset('illuminator')}
+                    >
+                      ILLUMINATOR
+                    </button>
                     <button
                       className={`c-btn ${state.casioTheme.preset === 'classic-olive' ? 'active' : ''}`}
                       onClick={() => setCasioPreset('classic-olive')}

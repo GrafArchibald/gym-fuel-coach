@@ -715,10 +715,10 @@ body,
   --fg: var(--casio-ink);
   --dim: color-mix(in srgb, var(--casio-ink) 70%, var(--casio-lcd));
   --line: color-mix(in srgb, var(--casio-ink) 30%, transparent);
-  --lcd-sx: 1.3px;
-  --lcd-sy: 1.8px;
-  --lcd-bx: 2.8px;
-  --lcd-by: 3.8px;
+  --lcd-sx: 1.25px;
+  --lcd-sy: 1.75px;
+  --lcd-bx: 2.3px;
+  --lcd-by: 3.1px;
   --lcd-sheen-x: 30%;
   --lcd-sheen-y: 18%;
 }
@@ -747,11 +747,11 @@ html.ui-casio-lcd,
 .ui-casio-lcd .watch-top-pinned {
   background: #080908;
   border-bottom: none;
-  padding: 8px 10px 4px;
+  padding: 10px 14px 4px;
 }
 
 .is-ios-native.ui-casio-lcd .watch-top-pinned {
-  padding: 10px 10px 4px;
+  padding: 12px 15px 5px;
 }
 
 .ui-casio-lcd .island-bar {
@@ -763,25 +763,25 @@ html.ui-casio-lcd,
 }
 
 .is-ios-native.ui-casio-lcd .island-bar {
-  grid-template-columns: 1fr 124px 1fr;
-  min-height: 38px;
-  gap: 6px;
+  grid-template-columns: 1fr 122px 1fr;
+  min-height: 36px;
+  gap: 8px;
 }
 
 .ui-casio-lcd .island-left,
 .ui-casio-lcd .island-right {
   background-color: var(--casio-lcd);
   background-image:
-    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(245, 252, 232, 0.36), transparent 62%),
-    radial-gradient(rgba(18, 26, 14, 0.14) 0.8px, transparent 0.8px);
+    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(245, 252, 232, 0.34), transparent 62%),
+    radial-gradient(rgba(18, 26, 14, 0.13) 0.8px, transparent 0.8px);
   background-size: 100% 100%, 4px 4px;
   border: 1.5px solid var(--casio-red);
-  border-radius: 16px;
-  padding: 4px 8px;
-  min-height: 36px;
+  border-radius: 15px;
+  padding: 4px 9px;
+  min-height: 35px;
   box-shadow:
-    inset var(--lcd-bx) var(--lcd-by) 10px rgba(0, 0, 0, 0.48),
-    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 4px rgba(255, 255, 255, 0.24);
+    inset var(--lcd-bx) var(--lcd-by) 8px rgba(0, 0, 0, 0.4),
+    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 3px rgba(255, 255, 255, 0.22);
 }
 
 .ui-casio-lcd .island-left {
@@ -790,6 +790,7 @@ html.ui-casio-lcd,
 
 .ui-casio-lcd .island-right {
   justify-content: space-between;
+  padding: 4px 10px 4px 8px;
   color: var(--casio-ink);
 }
 
@@ -821,10 +822,10 @@ html.ui-casio-lcd,
   padding: 2px 10px 6px;
 }
 
-/* Iconic Casio 3000 Faceplate Strip (4 pulsing gold bars + Blue Radar + GYM-OPS 3000 + NEXT OPS box) */
+/* Iconic Casio Faceplate Strip: equal 80px side columns guarantee dead-center alignment for the Day-Bar */
 .casio-faceplate {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 80px 1fr 80px;
   align-items: center;
   gap: 8px;
   padding: 2px 2px 7px;
@@ -850,13 +851,13 @@ html.ui-casio-lcd,
   background: var(--casio-lcd);
   border: 1px solid var(--casio-gold);
   border-radius: 2px;
-  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.4);
-  transition: background-color 0.12s linear;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.36);
+  transition: background-color 0.1s linear;
 }
 
 .casio-gold-bars span.filled {
   background: var(--casio-ink);
-  box-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.45);
 }
 
 .casio-radar-win {
@@ -866,48 +867,93 @@ html.ui-casio-lcd,
   border: 1.5px solid var(--casio-blue);
   background-color: var(--casio-lcd);
   background-image:
-    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(245, 252, 232, 0.38), transparent 60%),
-    radial-gradient(rgba(18, 26, 14, 0.14) 0.8px, transparent 0.8px);
+    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(245, 252, 232, 0.34), transparent 60%),
+    radial-gradient(rgba(18, 26, 14, 0.13) 0.8px, transparent 0.8px);
   background-size: 100% 100%, 4px 4px;
   box-shadow:
-    inset var(--lcd-bx) var(--lcd-by) 10px rgba(0, 0, 0, 0.5),
-    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 3px rgba(255, 255, 255, 0.24);
+    inset var(--lcd-bx) var(--lcd-by) 8px rgba(0, 0, 0, 0.42),
+    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 3px rgba(255, 255, 255, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .casio-radar-svg {
-  filter: drop-shadow(var(--lcd-sx) var(--lcd-sy) 0.55px rgba(10, 18, 8, 0.36));
+  filter: drop-shadow(var(--lcd-sx) var(--lcd-sy) 0.55px rgba(10, 18, 8, 0.34));
 }
 
 .casio-fp-center {
-  text-align: center;
-  line-height: 1.05;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
   cursor: pointer;
 }
 
-.casio-brand-white {
-  color: #f0f2ec;
-  font-size: 1.32em;
-  font-weight: 800;
-  letter-spacing: 0.14em;
+/* Unlabeled Casio 16-segment Day-Progress LCD Graph (07:00 -> 23:00) */
+.casio-daybar-win {
+  width: 100%;
+  border-radius: 10px;
+  border: 1.5px solid var(--casio-gold);
+  background-color: var(--casio-lcd);
+  background-image:
+    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(245, 252, 232, 0.34), transparent 62%),
+    radial-gradient(rgba(18, 26, 14, 0.13) 0.8px, transparent 0.8px);
+  background-size: 100% 100%, 4px 4px;
+  padding: 7px 7px 5px;
+  box-shadow:
+    inset var(--lcd-bx) var(--lcd-by) 8px rgba(0, 0, 0, 0.4),
+    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 3px rgba(255, 255, 255, 0.22);
 }
 
-.casio-brand-red {
-  color: var(--casio-red);
-  font-size: 0.96em;
-  font-weight: 800;
-  letter-spacing: 0.22em;
-  margin-top: 2px;
+.casio-daybar-grid {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 2px;
+  height: 18px;
+  align-items: stretch;
 }
 
-.casio-fp-sub {
-  color: var(--casio-gold);
-  font-size: 0.62em;
-  letter-spacing: 0.14em;
-  margin-top: 4px;
-  opacity: 0.9;
+.casio-day-cell {
+  position: relative;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--casio-ink) 13%, transparent);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.casio-day-cell.full {
+  background: var(--casio-ink);
+  filter: drop-shadow(var(--lcd-sx) var(--lcd-sy) 0.45px rgba(10, 18, 8, 0.32));
+}
+
+.casio-day-cell-part {
+  width: 100%;
+  background: var(--casio-ink);
+  filter: drop-shadow(var(--lcd-sx) var(--lcd-sy) 0.4px rgba(10, 18, 8, 0.28));
+}
+
+.casio-daybar-ticks {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 3px;
+  padding-top: 2px;
+  border-top: 1px solid color-mix(in srgb, var(--casio-ink) 28%, transparent);
+}
+
+.casio-daybar-ticks span {
+  display: block;
+  width: 1px;
+  height: 3px;
+  background: color-mix(in srgb, var(--casio-ink) 38%, transparent);
+}
+
+.casio-daybar-ticks span.major {
+  height: 5px;
+  width: 1.5px;
+  background: color-mix(in srgb, var(--casio-ink) 62%, transparent);
 }
 
 .casio-fp-right {
@@ -926,53 +972,63 @@ html.ui-casio-lcd,
 }
 
 .casio-mini-win {
-  min-width: 82px;
+  width: 80px;
   border-radius: 11px;
   border: 1.5px solid var(--casio-red);
   background-color: var(--casio-lcd);
   background-image:
-    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(245, 252, 232, 0.36), transparent 62%),
-    radial-gradient(rgba(18, 26, 14, 0.14) 0.8px, transparent 0.8px);
+    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(245, 252, 232, 0.34), transparent 62%),
+    radial-gradient(rgba(18, 26, 14, 0.13) 0.8px, transparent 0.8px);
   background-size: 100% 100%, 4px 4px;
-  padding: 5px 8px;
+  padding: 5px 6px;
   text-align: center;
   font-family: inherit;
   cursor: pointer;
   box-shadow:
-    inset var(--lcd-bx) var(--lcd-by) 10px rgba(0, 0, 0, 0.48),
-    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 3px rgba(255, 255, 255, 0.24);
+    inset var(--lcd-bx) var(--lcd-by) 8px rgba(0, 0, 0, 0.4),
+    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 3px rgba(255, 255, 255, 0.22);
 }
 
 .casio-mini-mode {
   color: var(--casio-ink);
   font-weight: 800;
-  font-size: 0.94em;
-  letter-spacing: 0.08em;
+  font-size: 0.9em;
+  letter-spacing: 0.06em;
   text-shadow: calc(var(--lcd-sx) * 1.15) calc(var(--lcd-sy) * 1.15) 0.55px rgba(10, 18, 8, 0.36);
 }
 
 .casio-mini-ops {
   color: var(--dim);
-  font-size: 0.68em;
+  font-size: 0.66em;
   font-weight: 700;
   margin-top: 1px;
   text-shadow: var(--lcd-sx) var(--lcd-sy) 0.45px rgba(10, 18, 8, 0.3);
 }
 
-/* Telemetry Strip: Fixed Recessed LCD Window with Deep 3D Bevel */
-.ui-casio-lcd .lcd-grid-4 {
+/* Telemetry Strip ONLY in fixed top zone gets its own recessed gold-rimmed LCD window */
+.ui-casio-lcd .casio-top-fixed .lcd-grid-4 {
   border: 1.5px solid var(--casio-gold);
   border-radius: 12px;
   overflow: hidden;
   background-color: var(--casio-lcd);
   background-image:
-    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(245, 252, 232, 0.35), transparent 62%),
-    radial-gradient(rgba(18, 26, 14, 0.14) 0.8px, transparent 0.8px);
+    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(245, 252, 232, 0.34), transparent 62%),
+    radial-gradient(rgba(18, 26, 14, 0.13) 0.8px, transparent 0.8px);
   background-size: 100% 100%, 4px 4px;
   box-shadow:
-    inset var(--lcd-bx) var(--lcd-by) 10px rgba(0, 0, 0, 0.48),
+    inset var(--lcd-bx) var(--lcd-by) 8px rgba(0, 0, 0, 0.4),
     inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 3px rgba(255, 255, 255, 0.22);
   margin-bottom: 0;
+}
+
+/* Inner .lcd-grid-4 grids (e.g. OPS KCAL/PROT/CARB/FAT & TRACK) blend seamlessly inside the LCD viewport */
+.ui-casio-lcd .casio-lcd-viewport .lcd-grid-4 {
+  border: 1px solid color-mix(in srgb, var(--casio-ink) 32%, transparent);
+  border-radius: 7px;
+  overflow: hidden;
+  background: rgba(16, 24, 12, 0.045);
+  box-shadow: none;
+  margin-bottom: 8px;
 }
 
 .ui-casio-lcd .lcd-cell {
@@ -997,7 +1053,7 @@ html.ui-casio-lcd,
 }
 
 /* Stationary Lower Casio LCD Viewport:
-   Dot-matrix plate + deep 3D recessed glass edge shadow stay LOCKED in place while text scrolls smoothly over them! */
+   Dot-matrix plate + balanced 3D recessed glass edge shadow stay LOCKED in place while text scrolls over them! */
 .casio-lcd-viewport {
   position: relative;
   flex: 1;
@@ -1010,8 +1066,8 @@ html.ui-casio-lcd,
   overflow: hidden;
   background-color: var(--casio-lcd);
   background-image:
-    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(245, 252, 232, 0.36), transparent 60%),
-    radial-gradient(rgba(18, 26, 14, 0.14) 0.85px, transparent 0.85px);
+    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(245, 252, 232, 0.34), transparent 60%),
+    radial-gradient(rgba(18, 26, 14, 0.13) 0.85px, transparent 0.85px);
   background-size: 100% 100%, 4px 4px;
 }
 
@@ -1023,8 +1079,8 @@ html.ui-casio-lcd,
   z-index: 25;
   border-radius: inherit;
   box-shadow:
-    inset var(--lcd-bx) var(--lcd-by) 14px rgba(0, 0, 0, 0.56),
-    inset calc(var(--lcd-bx) * -0.5) calc(var(--lcd-by) * -0.5) 5px rgba(255, 255, 255, 0.24);
+    inset var(--lcd-bx) var(--lcd-by) 10px rgba(0, 0, 0, 0.44),
+    inset calc(var(--lcd-bx) * -0.5) calc(var(--lcd-by) * -0.5) 4px rgba(255, 255, 255, 0.22);
 }
 
 .ui-casio-lcd .casio-scroll {

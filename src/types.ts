@@ -128,7 +128,7 @@ export interface MacroTargets {
 export type UiStyle = 'tactical' | 'casio-lcd';
 
 export interface CasioThemeConfig {
-  preset: 'classic-olive' | 'retro-amber' | 'ice-blue' | 'night-stealth' | 'custom';
+  preset: 'classic-olive' | 'illuminator' | 'retro-amber' | 'ice-blue' | 'night-stealth' | 'custom';
   lcdBg: string;
   ink: string;
   accent1: string;

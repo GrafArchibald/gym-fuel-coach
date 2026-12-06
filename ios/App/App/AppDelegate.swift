@@ -63,6 +63,7 @@ private class TiltMotionHandler: NSObject, WKScriptMessageHandler {
     private var calibSamples = 0
     private var sumX = 0.0
     private var sumY = 0.0
+    private var highTiltStart: TimeInterval?
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         let cmd = (message.body as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
@@ -96,6 +97,7 @@ private class TiltMotionHandler: NSObject, WKScriptMessageHandler {
         calibSamples = 0
         sumX = 0.0
         sumY = 0.0
+        highTiltStart = nil
     }
 
     private func startUpdates() {
@@ -122,12 +124,27 @@ private class TiltMotionHandler: NSObject, WKScriptMessageHandler {
             let dx = gx - bx
             let dy = gy - by
 
-            // Ultra-gentle posture adaptation so resting grip stays centered while deliberate tilts hold full 3D depth
-            self.baseX = bx + dx * 0.005
-            self.baseY = by + dy * 0.005
+            // If held strongly tilted for more than 5 seconds (e.g. posture change), auto-recalibrate to new angle
+            let mag = hypot(dx, dy)
+            let now = CACurrentMediaTime()
+            if mag > 0.22 {
+                if let start = self.highTiltStart {
+                    if now - start >= 5.0 {
+                        self.baseX = gx
+                        self.baseY = gy
+                        self.highTiltStart = nil
+                        wv.evaluateJavaScript("window.__onLcdTilt && window.__onLcdTilt(0, 0)", completionHandler: nil)
+                        return
+                    }
+                } else {
+                    self.highTiltStart = now
+                }
+            } else {
+                self.highTiltStart = nil
+            }
 
-            let nx = max(-1.0, min(1.0, dx * 2.6))
-            let ny = max(-1.0, min(1.0, dy * 2.6))
+            let nx = max(-1.0, min(1.0, dx * 2.5))
+            let ny = max(-1.0, min(1.0, dy * 2.5))
             let js = String(format: "window.__onLcdTilt && window.__onLcdTilt(%.3f, %.3f)", nx, ny)
             wv.evaluateJavaScript(js, completionHandler: nil)
         }

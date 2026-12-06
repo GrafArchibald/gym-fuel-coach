@@ -49,7 +49,7 @@ const C_CASE = new Color("#070808");
 const C_LCD = new Color(data.casioLcdBg || "#aeb99d");
 const C_LCD_SHEEN = new Color("#eef8dc", 0.24);
 const C_LCD_DOT = new Color("#121a0e", 0.13);
-const C_LCD_INSET_DARK = new Color("#000000", 0.36);
+const C_LCD_INSET_DARK = new Color("#000000", 0.29);
 const C_LCD_INSET_LIGHT = new Color("#ffffff", 0.22);
 const C_INK = new Color(data.casioInk || "#151a13");
 const C_INK_DIM = new Color(data.casioInk || "#151a13", 0.72);
@@ -89,12 +89,12 @@ function drawLcdWindow(x, y, w, h, radius, rimColor) {
     }
   }
 
-  // Stronger recessed 3D glass inner shadow (top & left edges)
+  // Balanced recessed 3D glass inner shadow (top & left edges)
   const topShadow = new Path();
-  topShadow.addRoundedRect(new Rect(x + 1.8, y + 1.8, w - 3.6, h - 3.6), Math.max(2, radius - 1), Math.max(2, radius - 1));
+  topShadow.addRoundedRect(new Rect(x + 1.6, y + 1.6, w - 3.2, h - 3.2), Math.max(2, radius - 1), Math.max(2, radius - 1));
   ctx.addPath(topShadow);
   ctx.setStrokeColor(C_LCD_INSET_DARK);
-  ctx.setLineWidth(3.2);
+  ctx.setLineWidth(2.6);
   ctx.strokePath();
 
   // Subtle bottom-right highlight inside bezel
@@ -196,7 +196,7 @@ function drawCasioRadar(cx, cy, r) {
 }
 
 function drawGoldBars(x, y) {
-  const filled = (new Date().getSeconds() % 4) + 1;
+  const filled = new Date().getSeconds() % 5;
   for (let i = 0; i < 4; i++) {
     const bx = x + i * 13;
     const p = new Path();
@@ -211,6 +211,42 @@ function drawGoldBars(x, y) {
   }
 }
 
+// Unlabeled Casio 16-segment Day-Progress Bar (07:00 -> 23:00 = 16 hours)
+function drawDayProgressBar(x, y, w, h) {
+  drawLcdWindow(x, y, w, h, 4, C_GOLD);
+  const d = new Date();
+  const mins = d.getHours() * 60 + d.getMinutes();
+  const ratio = Math.min(1, Math.max(0, (mins - 420) / 960));
+  const total = 16;
+  const exact = ratio * total;
+  const full = Math.floor(exact);
+  const padX = 4;
+  const padY = 3;
+  const gap = 1.6;
+  const cellW = (w - padX * 2 - gap * (total - 1)) / total;
+  const cellH = h - padY * 2;
+
+  for (let i = 0; i < total; i++) {
+    const cx = x + padX + i * (cellW + gap);
+    const cy = y + padY;
+    if (i < full) {
+      ctx.setFillColor(C_SHADOW);
+      ctx.fillRect(new Rect(cx + 0.9, cy + 1.1, cellW, cellH));
+      ctx.setFillColor(C_INK);
+      ctx.fillRect(new Rect(cx, cy, cellW, cellH));
+    } else if (i === full && mins >= 420 && mins < 1380) {
+      ctx.setFillColor(new Color("#151a13", 0.14));
+      ctx.fillRect(new Rect(cx, cy, cellW, cellH));
+      const ph = Math.max(2, cellH * (exact - full));
+      ctx.setFillColor(C_INK);
+      ctx.fillRect(new Rect(cx, cy + (cellH - ph), cellW, ph));
+    } else {
+      ctx.setFillColor(new Color("#151a13", 0.14));
+      ctx.fillRect(new Rect(cx, cy, cellW, cellH));
+    }
+  }
+}
+
 const now = new Date();
 const dateStr = now
   .toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" })
@@ -218,8 +254,7 @@ const dateStr = now
 
 if (IS_SMALL) {
   // SMALL CASIO WATCH DIAL (170 x 170)
-  drawBezelText("GYM-OPS", 12, 8, 86, 14, 11, true, C_WHITE, "left");
-  drawBezelText("3000", 104, 9, 54, 13, 10, true, C_RED, "right");
+  drawDayProgressBar(12, 7, 146, 14);
 
   if (MODE === "streaks") {
     drawLcdWindow(10, 26, 150, 122, 12, C_RED);
@@ -242,11 +277,10 @@ if (IS_SMALL) {
   drawBezelText("WATER RESIST", 10, 153, 150, 12, 8, true, C_GOLD, "center");
 } else {
   // MEDIUM CASIO 3000 MULTI-WINDOW WATCH DIAL (360 x 170)
-  // Top-left gold indicator bars + GYM-OPS / 3000 center engraving + DATE micro-label
-  drawGoldBars(14, 12);
-  drawBezelText("GYM-OPS", 112, 7, 94, 16, 13, true, C_WHITE, "center");
-  drawBezelText("3000", 206, 9, 44, 14, 10, true, C_RED, "left");
-  drawBezelText(dateStr, 256, 10, 90, 13, 8, true, C_GOLD, "right");
+  // Top-left 5-step gold bars + dead-center unlabeled 07:00-23:00 Casio day bar + DATE micro-label
+  drawGoldBars(14, 11);
+  drawDayProgressBar(100, 6, 160, 15);
+  drawBezelText(dateStr, 266, 9, 80, 13, 8, true, C_GOLD, "right");
 
   if (MODE === "ops") {
     // Full-width OPS focus Casio dial
