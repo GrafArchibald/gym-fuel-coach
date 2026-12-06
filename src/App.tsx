@@ -185,6 +185,123 @@ function CasioClock() {
   );
 }
 
+// Discreet mechanical Casio escapement gear in top-right corner — ticks 15° every second
+function TickGear({ active, onClick }: { active: boolean; onClick: () => void }) {
+  const [sec, setSec] = useState<number>(() => new Date().getSeconds());
+  useEffect(() => {
+    const id = window.setInterval(() => setSec(new Date().getSeconds()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const deg = (sec % 24) * 15;
+  return (
+    <button
+      className={`gear-btn ${active ? 'active' : ''}`}
+      onClick={onClick}
+      aria-label="Setup öffnen"
+      title="SETUP"
+    >
+      <svg
+        width="13"
+        height="13"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        style={{ transform: `rotate(${deg}deg)` }}
+      >
+        <circle cx="12" cy="12" r="3.5" />
+        <path d="M12 1.5v3M12 19.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M1.5 12h3M19.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" />
+      </svg>
+    </button>
+  );
+}
+
+type GuideKey = 'shortcut' | 'widget' | 'cloud';
+
+interface GuideStep {
+  title: string;
+  body: string;
+  copyLabel?: string;
+  copyText?: string;
+}
+
+const SETUP_GUIDES: Record<GuideKey, { header: string; steps: GuideStep[] }> = {
+  shortcut: {
+    header: 'EINRICHTUNG // APPLE HEALTH KURZBEFEHL',
+    steps: [
+      {
+        title: 'YAZIO -> APPLE HEALTH AKTIVIEREN',
+        body: 'OEFFNE YAZIO -> PROFIL -> AUTOMATISCHES TRACKING -> APPLE HEALTH AKTIVIEREN (HAEKEN BEI NAHRUNGSENERGIE, PROTEIN, KOHLENHYDRATE, FETT).',
+      },
+      {
+        title: 'KURZBEFEHL AM MAC SIGNIEREN',
+        body: 'IM ICLOUD ORDNER "VOM-ASSISTENTEN" LIEGT DIE DATEI GYMCOACH_SYNC_UNSIGNED.SHORTCUT. FUEHRE DIESEN BEFEHL IM MAC-TERMINAL AUS:',
+        copyLabel: 'MAC-BEFEHL KOPIEREN',
+        copyText:
+          'cd ~/Library/Mobile\\ Documents/com~apple~CloudDocs/Vom-Assistenten && shortcuts sign --mode anyone -i "GymCoach_Sync_unsigned.shortcut" -o "GymCoach Sync.shortcut" && open "GymCoach Sync.shortcut"',
+      },
+      {
+        title: 'KURZBEFEHL HINZUFUEGEN',
+        body: 'KLICKE AM MAC AUF "KURZBEFEHL HINZUFUEGEN". UEBER ICLOUD ERSCHEINT "GYMCOACH SYNC" NACH WENIGEN SEKUNDEN AUCH AUF DEINEM IPHONE.',
+      },
+      {
+        title: '1X TESTEN & RECHTE GEBEN',
+        body: 'STARTET "GYMCOACH SYNC" EINMAL IN DER KURZBEFEHLE-APP UND ERLAUBE DEN ZUGRIFF AUF APPLE HEALTH. DANACH OEFFNET SICH UNIT-88 MIT DEINEN DATEN.',
+      },
+      {
+        title: 'VOLLAUTOMATIK BEIM OEFFNEN',
+        body: 'KURZBEFEHLE -> AUTOMATION -> + -> APP "UNIT-88" (WIRD GEOEFFNET) -> SOFORT AUSFUEHREN -> "GYMCOACH SYNC" WAEHLEN. FERTIG.',
+      },
+    ],
+  },
+  widget: {
+    header: 'EINRICHTUNG // CASIO WIDGETS (SCRIPTABLE)',
+    steps: [
+      {
+        title: 'SCRIPTABLE AUS DEM APP STORE LADEN',
+        body: 'LADE DIE KOSTENLOSE APP "SCRIPTABLE" AUS DEM IPHONE APP STORE (NOTWENDIG, WEIL SIDESTORE KEINE EIGENEN SYSTEM-WIDGETS ERLAUBT).',
+      },
+      {
+        title: 'SKRIPT IN SCRIPTABLE-ORDNER LEGEN',
+        body: 'OEFFNE DIE DATEIEN-APP -> ICLOUD DRIVE -> VOM-ASSISTENTEN -> UNIT88_CASIO_WIDGETS.JS IN DEN ORDNER ICLOUD DRIVE -> SCRIPTABLE KOPIEREN.',
+      },
+      {
+        title: 'WIDGET AUF HOMESCREEN SETZEN',
+        body: 'HOMESCREEN LANGE DRUECKEN -> + -> SCRIPTABLE (KLEIN ODER MITTEL) -> WIDGET BEARBEITEN -> SCRIPT: UNIT88_CASIO_WIDGETS. PARAMETER: "HUD", "STREAKS" ODER "OPS".',
+        copyLabel: 'PARAMETER "STREAKS" KOPIEREN',
+        copyText: 'streaks',
+      },
+      {
+        title: 'DATEN AN WIDGET SENDEN',
+        body: 'IN UNIT-88 -> SETUP -> CASIO WIDGETS AUF "WIDGET-SNAPSHOT EXPORTIEREN" TIPPEN UND UNIT88_WIDGET.JSON IN ICLOUD DRIVE -> SCRIPTABLE SICHERN.',
+      },
+    ],
+  },
+  cloud: {
+    header: 'EINRICHTUNG // CLOUD SYNC (IPHONE / IPAD / PC)',
+    steps: [
+      {
+        title: 'GITHUB TOKEN ERSTELLEN',
+        body: 'OEFFNE IM BROWSER DEN LINK FUER EIN NEUES CLASSIC TOKEN (EINGELOGGT BEI DEINEM GITHUB-ACCOUNT).',
+        copyLabel: 'TOKEN-LINK KOPIEREN',
+        copyText: 'https://github.com/settings/tokens/new',
+      },
+      {
+        title: 'NUR DEN HAKEN "GIST" SETZEN',
+        body: 'VERGIB EINEN NAMEN (Z.B. UNIT88), SETZE EXPIRATION AUF "NO EXPIRATION", AKTIVIERE NUR DEN HAKEN "GIST" UND KLICKE "GENERATE TOKEN".',
+      },
+      {
+        title: 'ERSTES GERAET VERBINDEN',
+        body: 'TOKEN BEI "GITHUB TOKEN" EINFUEGEN, FELD "GIST-ID" LEER LASSEN UND "PUSH TO CLOUD" DRUECKEN. DIE APP LEGT EIN PRIVATES GIST AN UND FUELLT DIE ID SELBST AUS.',
+      },
+      {
+        title: 'IPAD / PC SYNCHRONISIEREN',
+        body: 'AUF DEM ZWEITEN GERAET DASSELBE TOKEN + DIESELBE GIST-ID EINTRAGEN UND "PULL FROM CLOUD" DRUECKEN. ALLE DATEN SIND SOFORT IDENTISCH.',
+      },
+    ],
+  },
+};
+
 const CAFFEINE_PRESETS = [
   { label: 'MW', mg: 160 },
   { label: 'RB', mg: 80 },
@@ -228,6 +345,9 @@ function syncNativeAppIcon(theme: ThemeConfig) {
 export default function App() {
   const [state, setState] = useState<AppState>(loadState);
   const [tab, setTab] = useState<TabKey>('ops');
+  const [prevTab, setPrevTab] = useState<TabKey>('ops');
+  const [setupGuide, setSetupGuide] = useState<GuideKey | null>(null);
+  const [guideStep, setGuideStep] = useState(0);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [now, setNow] = useState<Date>(() => new Date());
 
@@ -907,6 +1027,31 @@ export default function App() {
     flashStatus('BACKUP EXPORTIERT');
   };
 
+  const toggleSetup = () => {
+    setSetupGuide(null);
+    setGuideStep(0);
+    if (tab === 'setup') {
+      setTab(prevTab === 'setup' ? 'ops' : prevTab);
+    } else {
+      setPrevTab(tab);
+      setTab('setup');
+    }
+  };
+
+  const openGuide = (key: GuideKey) => {
+    setSetupGuide(key);
+    setGuideStep(0);
+  };
+
+  const copyGuideText = async (txt: string) => {
+    try {
+      await navigator.clipboard.writeText(txt);
+      flashStatus('KOPIERT IN ZWISCHENABLAGE');
+    } catch {
+      flashStatus('BITTE MANUELL MARKIEREN & KOPIEREN');
+    }
+  };
+
   // Horizontal 30-min dial range: 06:00 (360) -> 23:00 (1380)
   const dialMin = 360;
   const dialMax = 1380;
@@ -918,7 +1063,8 @@ export default function App() {
 
   return (
     <div className="casio-shell">
-      {/* Always-Pinned Top Casio Bar — Clock where Apple clock is, BW/Date on the right, clear Dynamic Island gap in center */}
+      <div className="screen-bezel-frame" aria-hidden="true" />
+      {/* Always-Pinned Top Casio Bar — Clock where Apple clock is, BW/Date + rotating Setup gear on the right */}
       <header className="watch-top-pinned">
         <div className="island-bar">
           <div>
@@ -928,8 +1074,11 @@ export default function App() {
             <span className="watch-brand" style={{ opacity: 0.55 }}>UNIT-88</span>
           </div>
           <div className="island-right">
-            <div style={{ fontWeight: 700, fontSize: '0.88em' }}>BW:{state.bodyWeightKg}KG</div>
-            <div className="dim-text" style={{ fontSize: '0.75em' }}>{dayCode}</div>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '0.86em' }}>BW:{state.bodyWeightKg}KG</div>
+              <div className="dim-text" style={{ fontSize: '0.72em' }}>{dayCode}</div>
+            </div>
+            <TickGear active={tab === 'setup'} onClick={toggleSetup} />
           </div>
         </div>
       </header>
@@ -998,6 +1147,13 @@ export default function App() {
                 <div className="alert-box">
                   <div className="alert-title">EINHEIT HEUTE ABGESCHLOSSEN</div>
                   <div>{engine.alreadyTrainedToday.workoutTitle} GELOGGT // REGENERATION AKTIV</div>
+                </div>
+              )}
+
+              {engine.restRecommended && engine.restReason && (
+                <div className="alert-box inverted">
+                  <div className="alert-title">REST EMPFOHLEN // DELOAD</div>
+                  <div>{engine.restReason}</div>
                 </div>
               )}
 
@@ -2323,13 +2479,76 @@ export default function App() {
         </>
       )}
 
-      {/* ================= TAB 5: SETUP (DISPLAY COLORS ONLY HERE + SYNC) ================= */}
-      {tab === 'setup' && (
+      {/* ================= TAB 5: SETUP (ACCESSED VIA TOP-RIGHT ROTATING GEAR) ================= */}
+      {tab === 'setup' && setupGuide && (
+        <section className="module">
+          <div className="module-head">
+            <span>{SETUP_GUIDES[setupGuide].header}</span>
+            <button className="c-btn outline" onClick={() => setSetupGuide(null)}>
+              X
+            </button>
+          </div>
+          <div className="module-body">
+            {(() => {
+              const g = SETUP_GUIDES[setupGuide];
+              const step = g.steps[guideStep] || g.steps[0];
+              return (
+                <>
+                  <div className="dim-text" style={{ marginBottom: 4 }}>
+                    SCHRITT {String(guideStep + 1).padStart(2, '0')} / {String(g.steps.length).padStart(2, '0')}
+                  </div>
+                  <SegmentedBar value={guideStep + 1} max={g.steps.length} />
+                  <div className="big-readout" style={{ marginTop: 10 }}>
+                    {step.title}
+                  </div>
+                  <div style={{ lineHeight: 1.5, marginBottom: 10 }}>{step.body}</div>
+                  {step.copyText && (
+                    <div style={{ marginBottom: 10 }}>
+                      <div className="code-block">{step.copyText}</div>
+                      <button
+                        className="c-btn outline full"
+                        onClick={() => copyGuideText(step.copyText!)}
+                      >
+                        {step.copyLabel || 'KOPIEREN'}
+                      </button>
+                    </div>
+                  )}
+                  <div className="grid-2" style={{ marginTop: 8 }}>
+                    <button
+                      className="c-btn outline"
+                      disabled={guideStep === 0}
+                      onClick={() => setGuideStep((s) => Math.max(0, s - 1))}
+                    >
+                      &lt; ZURUECK
+                    </button>
+                    {guideStep < g.steps.length - 1 ? (
+                      <button
+                        className="c-btn solid"
+                        onClick={() => setGuideStep((s) => Math.min(g.steps.length - 1, s + 1))}
+                      >
+                        WEITER &gt;
+                      </button>
+                    ) : (
+                      <button className="c-btn solid" onClick={() => setSetupGuide(null)}>
+                        FERTIG
+                      </button>
+                    )}
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        </section>
+      )}
+
+      {tab === 'setup' && !setupGuide && (
         <>
           <section className="module">
             <div className="module-head">
               <span>DISPLAY &amp; FARBEN [CASIO]</span>
-              <span>{state.theme.preset.toUpperCase()}</span>
+              <button className="c-btn outline" onClick={toggleSetup}>
+                &lt; ZURUECK
+              </button>
             </div>
             <div className="module-body">
               <div className="btn-row">
@@ -2501,7 +2720,9 @@ export default function App() {
           <section className="module">
             <div className="module-head">
               <span>TELEMETRY SYNC // YAZIO + HEALTH</span>
-              <span>BRIDGE</span>
+              <button className="c-btn outline" onClick={() => openGuide('shortcut')}>
+                EINRICHTEN
+              </button>
             </div>
             <div className="module-body">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}>
@@ -2550,7 +2771,9 @@ export default function App() {
           <section className="module">
             <div className="module-head">
               <span>CLOUD SYNC // IPHONE · IPAD · PC</span>
-              <span>GIST</span>
+              <button className="c-btn outline" onClick={() => openGuide('cloud')}>
+                EINRICHTEN
+              </button>
             </div>
             <div className="module-body">
               <div className="dim-text" style={{ marginBottom: 6 }}>
@@ -2598,7 +2821,9 @@ export default function App() {
           <section className="module">
             <div className="module-head">
               <span>CASIO WIDGETS</span>
-              <span>3 MODI</span>
+              <button className="c-btn outline" onClick={() => openGuide('widget')}>
+                EINRICHTEN
+              </button>
             </div>
             <div className="module-body">
               <div className="dim-text" style={{ marginBottom: 6 }}>
@@ -2627,11 +2852,11 @@ export default function App() {
       )}
 
       </div>
-      {/* Casio Bottom Function Keys — Rock-solid fixed & inset inside curved corners */}
+      {/* Casio Bottom Function Keys — SETUP moved to top-right rotating gear */}
       <nav className="watch-nav">
         <div
           className="watch-nav-inner"
-          style={{ gridTemplateColumns: state.hideNutrition ? 'repeat(4, 1fr)' : 'repeat(5, 1fr)' }}
+          style={{ gridTemplateColumns: state.hideNutrition ? 'repeat(3, 1fr)' : 'repeat(4, 1fr)' }}
         >
           <button className={`nav-key ${tab === 'ops' ? 'active' : ''}`} onClick={() => setTab('ops')}>
             OPS
@@ -2655,12 +2880,6 @@ export default function App() {
             onClick={() => setTab('track')}
           >
             TRACK
-          </button>
-          <button
-            className={`nav-key ${tab === 'setup' ? 'active' : ''}`}
-            onClick={() => setTab('setup')}
-          >
-            SETUP
           </button>
         </div>
       </nav>

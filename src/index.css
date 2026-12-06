@@ -16,6 +16,22 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Thin perimeter screen bezel that follows iPhone curved corners */
+.screen-bezel-frame {
+  position: fixed;
+  inset: 3px;
+  border: 1px solid var(--line);
+  pointer-events: none;
+  z-index: 90;
+  border-radius: 16px !important;
+}
+
+.is-ios-native .screen-bezel-frame {
+  inset: 2px;
+  border: 1px solid var(--dim);
+  border-radius: 52px !important;
+}
+
 html,
 body,
 #root {
@@ -56,7 +72,7 @@ body,
 }
 
 .is-ios-native .watch-top-pinned {
-  padding: 16px 22px 8px;
+  padding: 15px 16px 8px 14px;
 }
 
 .island-bar {
@@ -67,7 +83,7 @@ body,
 }
 
 .is-ios-native .island-bar {
-  grid-template-columns: 1fr 114px 1fr;
+  grid-template-columns: 1fr 110px 1fr;
   align-items: center;
   min-height: 36px;
   gap: 4px;
@@ -82,9 +98,29 @@ body,
 }
 
 .island-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
   text-align: right;
-  line-height: 1.25;
-  padding-right: 2px;
+  line-height: 1.2;
+}
+
+.gear-btn {
+  background: transparent;
+  border: none;
+  color: var(--fg);
+  padding: 4px;
+  margin: -2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gear-btn.active {
+  background: var(--fg);
+  color: var(--bg);
 }
 
 .casio-scroll {
@@ -167,7 +203,7 @@ body,
 }
 
 .watch-clock {
-  font-size: 1.02em;
+  font-size: 1.16em;
   font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.1;

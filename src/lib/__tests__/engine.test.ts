@@ -60,6 +60,36 @@ describe('workoutEngine – 2x/week adaptive recommendations & extraMuscles', ()
     expect(res.recommendations[0].workout.id).not.toBe('push');
     expect(res.recommendations.find((r) => r.workout.id === 'push')?.status).toBe('erholung');
   });
+
+  it('penalizes Pull for lower-back overlap when Legs/RDL was done yesterday', () => {
+    const history: LoggedWorkout[] = [
+      { id: 'h1', workoutId: 'legs', workoutTitle: 'BEINE', completedAt: '2026-12-04T17:00:00' },
+    ];
+    const res = recommendWorkouts(DEFAULT_TEMPLATES, history, baseHealth, new Date('2026-12-05T14:00:00'));
+    const pullRec = res.recommendations.find((r) => r.workout.id === 'pull')!;
+    expect(pullRec.reasons.some((r) => r.includes('UNTERER RUECKEN'))).toBe(true);
+  });
+
+  it('favors Arms & Core over Legs when Sleep Score is low (<65)', () => {
+    const lowSleep: HealthSnapshot = { ...baseHealth, sleepScore: 58, sleepHours: 5.2 };
+    const res = recommendWorkouts(DEFAULT_TEMPLATES, [], lowSleep, new Date('2026-12-05T14:00:00'));
+    const armsRec = res.recommendations.find((r) => r.workout.id === 'arms_core')!;
+    const legsRec = res.recommendations.find((r) => r.workout.id === 'legs')!;
+    expect(armsRec.reasons.some((r) => r.includes('LEICHTE ZNS-LAST'))).toBe(true);
+    expect(legsRec.reasons.some((r) => r.includes('ZNS SCHONEN'))).toBe(true);
+  });
+
+  it('recommends a Rest Day after 3 consecutive training days', () => {
+    const history: LoggedWorkout[] = [
+      { id: 'h1', workoutId: 'push', workoutTitle: 'PUSH', completedAt: '2026-12-04T17:00:00' },
+      { id: 'h2', workoutId: 'pull', workoutTitle: 'PULL', completedAt: '2026-12-03T17:00:00' },
+      { id: 'h3', workoutId: 'legs', workoutTitle: 'BEINE', completedAt: '2026-12-02T17:00:00' },
+    ];
+    const res = recommendWorkouts(DEFAULT_TEMPLATES, history, baseHealth, new Date('2026-12-05T14:00:00'));
+    expect(res.consecutiveTrainingDays).toBe(3);
+    expect(res.restRecommended).toBe(true);
+    expect(res.restReason).toContain('3 TAGE');
+  });
 });
 
 describe('mealPlanner – max-fasting pre-gym, custom foods & strict 22:00 cutoff', () => {

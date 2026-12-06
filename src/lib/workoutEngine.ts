@@ -18,6 +18,9 @@ const SEQUENCE_BONUS: Record<string, number> = {
 
 export interface WorkoutEngineOutput {
   alreadyTrainedToday: LoggedWorkout | null;
+  consecutiveTrainingDays: number;
+  restRecommended: boolean;
+  restReason: string | null;
   recommendations: WorkoutRecommendation[];
   muscleStats: MuscleStat[];
 }
@@ -61,17 +64,30 @@ export function recommendWorkouts(
   };
 
   const lastDoneByWorkout = new Map<string, number>();
+  const trainedDates = new Set<string>();
   let alreadyTrainedToday: LoggedWorkout | null = null;
+  let lastWorkoutId: string | null = null;
+  let lastWorkoutHoursAgo: number | null = null;
 
   for (const entry of history) {
     const tMs = new Date(entry.completedAt).getTime();
     if (Number.isNaN(tMs) || tMs > nowMs + 60_000) continue;
 
-    if (getTodayISO(new Date(tMs)) === todayStr) {
+    const dStr = getTodayISO(new Date(tMs));
+    if (entry.workoutId !== 'cardio') {
+      trainedDates.add(dStr);
+    }
+
+    if (dStr === todayStr && entry.workoutId !== 'cardio') {
       alreadyTrainedToday = entry;
     }
 
     const hoursAgo = Math.max(0, (nowMs - tMs) / 3_600_000);
+    if (entry.workoutId !== 'cardio' && (lastWorkoutHoursAgo === null || hoursAgo < lastWorkoutHoursAgo)) {
+      lastWorkoutHoursAgo = hoursAgo;
+      lastWorkoutId = entry.workoutId;
+    }
+
     const prevWorkoutHours = lastDoneByWorkout.get(entry.workoutId);
     if (prevWorkoutHours === undefined || hoursAgo < prevWorkoutHours) {
       lastDoneByWorkout.set(entry.workoutId, hoursAgo);
@@ -96,7 +112,6 @@ export function recommendWorkouts(
       }
     }
 
-    // Count checked extra muscles (e.g. Waden on Beine, Bizeps/Trizeps on Push/Pull)
     if (Array.isArray(entry.extraMuscles)) {
       for (const extraM of entry.extraMuscles) {
         if (hits7d[extraM] === undefined) continue;
@@ -108,6 +123,16 @@ export function recommendWorkouts(
           hoursSinceLastHit[extraM] = hoursAgo;
         }
       }
+    }
+  }
+
+  let consecutiveTrainingDays = 0;
+  for (let offset = 1; offset <= 7; offset++) {
+    const checkDate = getTodayISO(new Date(nowMs - offset * 86_400_000));
+    if (trainedDates.has(checkDate)) {
+      consecutiveTrainingDays++;
+    } else {
+      break;
     }
   }
 
@@ -128,6 +153,12 @@ export function recommendWorkouts(
       recoveryPercent,
     };
   });
+
+  const sleepScore = healthToday.sleepScore ?? 0;
+  const lowReadiness =
+    (sleepScore > 0 && sleepScore < 65) ||
+    (healthToday.sleepHours > 0 && healthToday.sleepHours < 5.5);
+  const highReadiness = sleepScore >= 80 || healthToday.sleepHours >= 7.5;
 
   const recommendations: WorkoutRecommendation[] = templates.map((workout) => {
     let score = 0;
@@ -172,6 +203,22 @@ export function recommendWorkouts(
       }
     }
 
+    // Intelligent Synergist & Systemic Overlap Logic (within last 28h)
+    if (lastWorkoutHoursAgo !== null && lastWorkoutHoursAgo < 28) {
+      if (lastWorkoutId === 'legs' && workout.id === 'pull') {
+        score -= 1.8;
+        reasons.push('UNTERER RUECKEN GESTERN BEI BEINEN/RDL BELASTET');
+      }
+      if (lastWorkoutId === 'pull' && workout.id === 'legs') {
+        score -= 1.5;
+        reasons.push('RUECKENSTRECKER GESTERN BEI PULL BELASTET');
+      }
+      if (lastWorkoutId === 'push' && workout.id === 'arms_core') {
+        score -= 1.2;
+        reasons.push('TRIZEPS GESTERN BEI PUSH VORERMUEDET');
+      }
+    }
+
     if (underTargetMuscles.length > 0) {
       reasons.unshift(`ZIEL OFFEN: ${underTargetMuscles.slice(0, 2).join(', ')}`);
     }
@@ -189,14 +236,22 @@ export function recommendWorkouts(
     }
 
     if (workout.id === 'legs') {
-      if (healthToday.steps >= 15000 || healthToday.cardioMinutes >= 40) {
-        score -= 2.2;
+      if (healthToday.steps >= 14000 || healthToday.cardioMinutes >= 35) {
+        score -= 2.4;
         reasons.push('HOHE SCHRITT-/CARDIO-LAST HEUTE');
       }
-      if (healthToday.sleepHours > 0 && healthToday.sleepHours < 5.5) {
-        score -= 1.5;
-        reasons.push('KURZER SCHLAF (<5.5H) // BEINE GEDROSSELT');
+    }
+
+    if (lowReadiness) {
+      if (workout.id === 'legs' || workout.id === 'pull') {
+        score -= 2.2;
+        reasons.push('NIEDRIGER SLEEP SCORE -> ZNS SCHONEN');
+      } else if (workout.id === 'arms_core') {
+        score += 1.2;
+        reasons.push('LEICHTE ZNS-LAST BEI NIEDRIGEM SCHLAF');
       }
+    } else if (highReadiness && (workout.id === 'legs' || workout.id === 'push' || workout.id === 'pull')) {
+      score += 0.6;
     }
 
     const status: WorkoutRecommendation['status'] = needsRecovery
@@ -215,8 +270,24 @@ export function recommendWorkouts(
 
   recommendations.sort((a, b) => b.score - a.score);
 
+  const allRecovering = recommendations.every((r) => r.status === 'erholung');
+  const restRecommended =
+    !alreadyTrainedToday &&
+    (consecutiveTrainingDays >= 3 || allRecovering || (lowReadiness && consecutiveTrainingDays >= 2));
+  let restReason: string | null = null;
+  if (consecutiveTrainingDays >= 3) {
+    restReason = `${consecutiveTrainingDays} TAGE IN FOLGE TRAINIERT // REST DAY FUER MAX. WACHSTUM EMPFOHLEN`;
+  } else if (allRecovering) {
+    restReason = 'ALLE HAUPTMUSKELN IN REGENERATION // HEUTE REST ODER LEICHTES CARDIO';
+  } else if (lowReadiness && consecutiveTrainingDays >= 2) {
+    restReason = 'NIEDRIGE ERHOLUNG + 2 TRAININGSTAGE -> REST EMPFOHLEN';
+  }
+
   return {
     alreadyTrainedToday,
+    consecutiveTrainingDays,
+    restRecommended,
+    restReason,
     recommendations,
     muscleStats,
   };
