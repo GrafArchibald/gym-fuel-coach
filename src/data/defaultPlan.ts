@@ -1,4 +1,4 @@
-import type { AppState, FoodSourceItem, MuscleGroup, SetSpec, ThemeConfig, WorkoutTemplate } from '../types';
+import type { AppState, CasioThemeConfig, FoodSourceItem, MuscleGroup, SetSpec, ThemeConfig, WorkoutTemplate } from '../types';
 
 export const MUSCLE_META: Record<MuscleGroup, { label: string; isLarge: boolean }> = {
   chest: { label: 'BRUST', isLarge: true },
@@ -48,6 +48,41 @@ export const THEME_PRESETS: Record<Exclude<ThemeConfig['preset'], 'custom'>, The
     dim: '#11632b',
     line: '#0a3b1a',
     fontSizePx: 12,
+  },
+};
+
+export const CASIO_THEME_PRESETS: Record<Exclude<CasioThemeConfig['preset'], 'custom'>, CasioThemeConfig> = {
+  'classic-olive': {
+    preset: 'classic-olive',
+    lcdBg: '#aeb99d',
+    ink: '#151a13',
+    accent1: '#b53028',
+    accent2: '#3b82b8',
+    accent3: '#c4a265',
+  },
+  'retro-amber': {
+    preset: 'retro-amber',
+    lcdBg: '#cfb17a',
+    ink: '#1d1408',
+    accent1: '#c84b18',
+    accent2: '#3f7399',
+    accent3: '#e0be78',
+  },
+  'ice-blue': {
+    preset: 'ice-blue',
+    lcdBg: '#a6bcc4',
+    ink: '#101b22',
+    accent1: '#c23636',
+    accent2: '#2d7fc1',
+    accent3: '#d8e3e8',
+  },
+  'night-stealth': {
+    preset: 'night-stealth',
+    lcdBg: '#838e80',
+    ink: '#0d120c',
+    accent1: '#a82824',
+    accent2: '#3a6c96',
+    accent3: '#b4bdb2',
   },
 };
 
@@ -426,6 +461,7 @@ export function createInitialState(): AppState {
     },
     bodyWeightKg: 88,
     uiStyle: 'tactical',
+    casioTheme: { ...CASIO_THEME_PRESETS['classic-olive'] },
     theme: { ...THEME_PRESETS['night-red'] },
     savedCustomTheme: null,
     hideNutrition: false,

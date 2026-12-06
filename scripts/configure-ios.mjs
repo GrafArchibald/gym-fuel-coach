@@ -35,7 +35,7 @@ function setPlistKey(xml, key, valueTag) {
 }
 
 // 1. App display name
-plist = setPlistKey(plist, 'CFBundleDisplayName', '<string>UNIT-88</string>');
+plist = setPlistKey(plist, 'CFBundleDisplayName', '<string>GYM-OPS</string>');
 
 // 2. Hide iOS Status Bar completely (no duplicate iOS clock, WiFi, battery, signal)
 plist = setPlistKey(plist, 'UIStatusBarHidden', '<true/>');

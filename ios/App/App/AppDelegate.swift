@@ -58,12 +58,20 @@ private class TiltMotionHandler: NSObject, WKScriptMessageHandler {
     private let motionManager = CMMotionManager()
     weak var webView: WKWebView?
     private var isRequested = false
+    private var baseX: Double?
+    private var baseY: Double?
+    private var calibSamples = 0
+    private var sumX = 0.0
+    private var sumY = 0.0
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         let cmd = (message.body as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
         if cmd == "start" {
             isRequested = true
+            resetCalibration()
             startUpdates()
+        } else if cmd == "recalibrate" {
+            resetCalibration()
         } else if cmd == "stop" {
             isRequested = false
             stopUpdates()
@@ -76,8 +84,18 @@ private class TiltMotionHandler: NSObject, WKScriptMessageHandler {
 
     func resume() {
         if isRequested {
+            // Auto-calibrate to current holding posture every time the app reopens
+            resetCalibration()
             startUpdates()
         }
+    }
+
+    private func resetCalibration() {
+        baseX = nil
+        baseY = nil
+        calibSamples = 0
+        sumX = 0.0
+        sumY = 0.0
     }
 
     private func startUpdates() {
@@ -85,8 +103,31 @@ private class TiltMotionHandler: NSObject, WKScriptMessageHandler {
         motionManager.deviceMotionUpdateInterval = 1.0 / 30.0
         motionManager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
             guard let self = self, let m = motion, let wv = self.webView else { return }
-            let nx = max(-1.0, min(1.0, m.gravity.x * 1.85))
-            let ny = max(-1.0, min(1.0, (m.gravity.y + 0.62) * 1.85))
+            let gx = m.gravity.x
+            let gy = m.gravity.y
+
+            if self.baseX == nil || self.baseY == nil {
+                self.sumX += gx
+                self.sumY += gy
+                self.calibSamples += 1
+                if self.calibSamples >= 6 {
+                    self.baseX = self.sumX / Double(self.calibSamples)
+                    self.baseY = self.sumY / Double(self.calibSamples)
+                }
+                wv.evaluateJavaScript("window.__onLcdTilt && window.__onLcdTilt(0, 0)", completionHandler: nil)
+                return
+            }
+
+            guard let bx = self.baseX, let by = self.baseY else { return }
+            let dx = gx - bx
+            let dy = gy - by
+
+            // Ultra-gentle posture adaptation so resting grip stays centered while deliberate tilts hold full 3D depth
+            self.baseX = bx + dx * 0.005
+            self.baseY = by + dy * 0.005
+
+            let nx = max(-1.0, min(1.0, dx * 2.6))
+            let ny = max(-1.0, min(1.0, dy * 2.6))
             let js = String(format: "window.__onLcdTilt && window.__onLcdTilt(%.3f, %.3f)", nx, ny)
             wv.evaluateJavaScript(js, completionHandler: nil)
         }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import {
+  CASIO_THEME_PRESETS,
   createInitialState,
   getTodayISO,
   HISTORICAL_30D_AVG,
@@ -16,6 +17,7 @@ import { pullStateFromGist, pushStateToGist } from './lib/cloudSync';
 import type {
   AppState,
   CaffeineEntry,
+  CasioThemeConfig,
   FoodCategory,
   FoodSourceItem,
   MuscleGroup,
@@ -65,6 +67,7 @@ function loadState(): AppState {
       health,
       targets: { ...initial.targets, ...(parsed.targets || {}) },
       uiStyle: parsed.uiStyle === 'casio-lcd' ? 'casio-lcd' : 'tactical',
+      casioTheme: { ...initial.casioTheme, ...(parsed.casioTheme || {}) },
       theme: { ...initial.theme, ...(parsed.theme || {}) },
       savedCustomTheme: parsed.savedCustomTheme || null,
     };
@@ -215,42 +218,47 @@ function TickGear({ active, onClick }: { active: boolean; onClick: () => void })
   );
 }
 
-// Authentic Casio 3000 / AE-1200 watch faceplate strip (rendered in CASIO LCD 3000 mode)
+// Authentic Casio 3000 / AE-1200 watch faceplate strip (rendered fixed at top in CASIO LCD 3000 mode)
 function CasioFaceplateStrip({
-  modeLabel,
-  nextWorkout,
+  recommendedWorkout,
+  recommendedStatus,
   recoveryPct,
   seconds,
+  onTapNext,
+  onRecalibrate,
 }: {
-  modeLabel: string;
-  nextWorkout: string;
+  recommendedWorkout: string;
+  recommendedStatus: string;
   recoveryPct: number;
   seconds: number;
+  onTapNext: () => void;
+  onRecalibrate: () => void;
 }) {
   const angleRad = ((seconds % 60) * 6 - 90) * (Math.PI / 180);
   const hx = (24 + Math.cos(angleRad) * 14).toFixed(1);
   const hy = (24 + Math.sin(angleRad) * 14).toFixed(1);
   const circ = 2 * Math.PI * 17;
   const dashOffset = circ * (1 - Math.min(100, Math.max(0, recoveryPct)) / 100);
+  // Every second one more bar fills black (1 -> 2 -> 3 -> 4 -> 1)
+  const filledBars = (seconds % 4) + 1;
 
   return (
     <div className="casio-faceplate">
       <div className="casio-fp-left">
         <div className="casio-gold-bars" aria-hidden="true">
-          <span />
-          <span />
-          <span />
-          <span />
+          {[1, 2, 3, 4].map((idx) => (
+            <span key={idx} className={idx <= filledBars ? 'filled' : ''} />
+          ))}
         </div>
         <div className="casio-radar-win">
           <svg className="casio-radar-svg" width="44" height="44" viewBox="0 0 48 48">
-            <circle cx="24" cy="24" r="19" fill="none" stroke="rgba(22,27,20,0.22)" strokeWidth="1" />
+            <circle cx="24" cy="24" r="19" fill="none" stroke="rgba(22,27,20,0.25)" strokeWidth="1" />
             <circle
               cx="24"
               cy="24"
               r="17"
               fill="none"
-              stroke="#161b14"
+              stroke="var(--casio-ink, #151a13)"
               strokeWidth="2.5"
               strokeDasharray={circ}
               strokeDashoffset={dashOffset}
@@ -258,24 +266,24 @@ function CasioFaceplateStrip({
             />
             <line x1="24" y1="5" x2="24" y2="43" stroke="rgba(22,27,20,0.38)" strokeWidth="1" />
             <line x1="5" y1="24" x2="43" y2="24" stroke="rgba(22,27,20,0.38)" strokeWidth="1" />
-            <line x1="24" y1="24" x2={hx} y2={hy} stroke="#161b14" strokeWidth="1.6" />
-            <circle cx="24" cy="24" r="4.2" fill="#161b14" />
+            <line x1="24" y1="24" x2={hx} y2={hy} stroke="var(--casio-ink, #151a13)" strokeWidth="1.7" />
+            <circle cx="24" cy="24" r="4.2" fill="var(--casio-ink, #151a13)" />
           </svg>
         </div>
       </div>
 
-      <div className="casio-fp-center">
-        <div className="casio-brand-white">UNIT-88</div>
+      <div className="casio-fp-center" onClick={onRecalibrate} title="Tippen um 3D-Winkel neu zu kalibrieren">
+        <div className="casio-brand-white">GYM-OPS</div>
         <div className="casio-brand-red">3000</div>
         <div className="casio-fp-sub">WR 100M // 3D LCD</div>
       </div>
 
       <div className="casio-fp-right">
-        <div className="casio-micro-lbl">MODE</div>
-        <div className="casio-mini-win">
-          <div className="casio-mini-mode">{modeLabel}</div>
-          <div className="casio-mini-ops">{nextWorkout}</div>
-        </div>
+        <div className="casio-micro-lbl">NEXT OPS</div>
+        <button type="button" className="casio-mini-win" onClick={onTapNext}>
+          <div className="casio-mini-mode">{recommendedWorkout}</div>
+          <div className="casio-mini-ops">{recommendedStatus}</div>
+        </button>
       </div>
     </div>
   );
@@ -548,12 +556,29 @@ export default function App() {
     root.style.setProperty('--dim', state.theme.dim);
     root.style.setProperty('--line', state.theme.line);
     root.style.setProperty('--font-size', `${state.theme.fontSizePx}px`);
+    root.style.setProperty('--casio-lcd', state.casioTheme.lcdBg);
+    root.style.setProperty('--casio-ink', state.casioTheme.ink);
+    root.style.setProperty('--casio-red', state.casioTheme.accent1);
+    root.style.setProperty('--casio-blue', state.casioTheme.accent2);
+    root.style.setProperty('--casio-gold', state.casioTheme.accent3);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', isLcd ? '#080908' : state.theme.bg);
     syncNativeAppIcon(state.theme);
-  }, [state.theme, state.uiStyle]);
+  }, [state.theme, state.uiStyle, state.casioTheme]);
 
-  // Real 3D Casio LCD ink drop-shadow & glass sheen driven by iPhone CoreMotion tilt (with Web/desktop fallback)
+  const recalibrateLcdTilt = () => {
+    const nativeTilt = (
+      window as unknown as {
+        webkit?: { messageHandlers?: { lcdTilt?: { postMessage: (cmd: string) => void } } };
+      }
+    ).webkit?.messageHandlers?.lcdTilt;
+    if (nativeTilt) {
+      nativeTilt.postMessage('recalibrate');
+    }
+    flashStatus('3D-WINKEL NEU KALIBRIERT');
+  };
+
+  // Real 3D Casio LCD ink drop-shadow & glass sheen driven by auto-calibrated iPhone CoreMotion tilt
   useEffect(() => {
     const root = document.documentElement;
     if (state.uiStyle !== 'casio-lcd') {
@@ -573,15 +598,18 @@ export default function App() {
     let rafId = 0;
     let lastAppliedX = 99;
     let lastAppliedY = 99;
+    let webBaseGamma: number | null = null;
+    let webBaseBeta: number | null = null;
 
     const applyVars = (nx: number, ny: number) => {
-      // Shadow shifts opposite to tilt, mimicking dark LCD segments floating ~1.5mm above the reflective backing plate
-      const sx = (1.5 - nx * 3.0).toFixed(2);
-      const sy = (2.1 - ny * 3.0).toFixed(2);
-      const bx = (2.2 - nx * 3.2).toFixed(2);
-      const by = (3.2 - ny * 3.2).toFixed(2);
-      const sheenX = (32 + nx * 28).toFixed(1);
-      const sheenY = (20 + ny * 24).toFixed(1);
+      // Resting posture (0, 0) casts a subtle classy Casio drop shadow directly beneath the text;
+      // tilting the phone shifts the shadow sharply in 3D like real recessed LCD glass.
+      const sx = (1.3 - nx * 3.4).toFixed(2);
+      const sy = (1.8 - ny * 3.4).toFixed(2);
+      const bx = (2.8 - nx * 4.0).toFixed(2);
+      const by = (3.8 - ny * 4.0).toFixed(2);
+      const sheenX = (30 + nx * 28).toFixed(1);
+      const sheenY = (18 + ny * 24).toFixed(1);
       root.style.setProperty('--lcd-sx', `${sx}px`);
       root.style.setProperty('--lcd-sy', `${sy}px`);
       root.style.setProperty('--lcd-bx', `${bx}px`);
@@ -620,8 +648,17 @@ export default function App() {
 
     const onOrientation = (e: DeviceOrientationEvent) => {
       if (e.gamma === null || e.beta === null) return;
-      targetX = Math.max(-1, Math.min(1, e.gamma / 32));
-      targetY = Math.max(-1, Math.min(1, (e.beta - 45) / 32));
+      if (webBaseGamma === null || webBaseBeta === null) {
+        webBaseGamma = e.gamma;
+        webBaseBeta = e.beta;
+        return;
+      }
+      const dg = e.gamma - webBaseGamma;
+      const db = e.beta - webBaseBeta;
+      webBaseGamma += dg * 0.005;
+      webBaseBeta += db * 0.005;
+      targetX = Math.max(-1, Math.min(1, dg / 28));
+      targetY = Math.max(-1, Math.min(1, db / 28));
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -1170,6 +1207,11 @@ export default function App() {
       themeBg: state.theme.bg,
       themeFg: state.theme.fg,
       themeDim: state.theme.dim,
+      casioLcdBg: state.casioTheme.lcdBg,
+      casioInk: state.casioTheme.ink,
+      casioAccent1: state.casioTheme.accent1,
+      casioAccent2: state.casioTheme.accent2,
+      casioAccent3: state.casioTheme.accent3,
     };
     const mode = await exportJsonFile('unit88_widget.json', payload);
     if (mode === 'native' || mode === 'share') {
@@ -1248,6 +1290,21 @@ export default function App() {
     }
   };
 
+  const setCasioPreset = (preset: Exclude<CasioThemeConfig['preset'], 'custom'>) => {
+    setState((prev) => ({
+      ...prev,
+      casioTheme: { ...CASIO_THEME_PRESETS[preset] },
+    }));
+    flashStatus(`CASIO LCD: ${preset.toUpperCase()}`);
+  };
+
+  const updateCasioColor = (key: 'lcdBg' | 'ink' | 'accent1' | 'accent2' | 'accent3', val: string) => {
+    setState((prev) => ({
+      ...prev,
+      casioTheme: { ...prev.casioTheme, preset: 'custom', [key]: val },
+    }));
+  };
+
   // Horizontal 30-min dial range: 06:00 (360) -> 23:00 (1380)
   const dialMin = 360;
   const dialMax = 1380;
@@ -1257,17 +1314,55 @@ export default function App() {
   );
   const dialSlots = Array.from({ length: (dialMax - dialMin) / 30 + 1 }, (_, i) => dialMin + i * 30);
 
+  const avgRecoveryPct = Math.round(
+    engine.muscleStats.reduce((sum, m) => sum + m.recoveryPercent, 0) /
+      Math.max(1, engine.muscleStats.length)
+  );
+  const algoNextLabel = engine.restRecommended
+    ? 'REST'
+    : topRec?.workout.shortTitle || activeWorkout.shortTitle;
+  const algoNextStatus = engine.alreadyTrainedToday
+    ? 'DONE'
+    : engine.restRecommended
+      ? 'DELOAD'
+      : (topRec?.status || 'OPTIMAL').toUpperCase();
+
+  const telemetryStrip = (
+    <div className="lcd-grid-4">
+      <div className="lcd-cell">
+        <span className="lcd-lbl">STEPS</span>
+        <span className="lcd-val">{state.health.steps > 0 ? state.health.steps : '---'}</span>
+      </div>
+      <div className="lcd-cell">
+        <span className="lcd-lbl">SLP-3D</span>
+        <span className="lcd-val">
+          {trackData.sleepScoreAvg3d !== null ? trackData.sleepScoreAvg3d : '---'}
+        </span>
+      </div>
+      <div className="lcd-cell">
+        <span className="lcd-lbl">PROTO-X</span>
+        <span className="lcd-val">{disciplineStreak.days}D</span>
+      </div>
+      <div className="lcd-cell">
+        <span className="lcd-lbl">{state.hideNutrition ? 'ETHANOL' : 'REM-KC'}</span>
+        <span className="lcd-val">
+          {state.hideNutrition ? `${alcoholStreak.days}D` : mealPlan.remaining.kcal}
+        </span>
+      </div>
+    </div>
+  );
+
   return (
     <div className="casio-shell">
       <div className="screen-bezel-frame" aria-hidden="true" />
-      {/* Always-Pinned Top Casio Bar — Centered clock on left, Dynamic Island gap, rotating Setup gear + BW/Date on right */}
+      {/* Always-Pinned Top Casio Bar — Clock on left, Dynamic Island gap, rotating Setup gear + BW/Date on right */}
       <header className="watch-top-pinned">
         <div className="island-bar">
           <div className="island-left">
             <CasioClock />
           </div>
           <div className="island-gap">
-            <span className="watch-brand" style={{ opacity: 0.55 }}>UNIT-88</span>
+            <span className="watch-brand" style={{ opacity: 0.55 }}>GYM-OPS</span>
           </div>
           <div className="island-right">
             <TickGear active={tab === 'setup'} onClick={toggleSetup} />
@@ -1279,46 +1374,36 @@ export default function App() {
         </div>
       </header>
 
+      {/* In CASIO LCD 3000 mode, Faceplate Strip + Telemetry Strip stay FIXED at the top while only the lower LCD viewport scrolls */}
+      {state.uiStyle === 'casio-lcd' && (
+        <div className="casio-top-fixed">
+          <CasioFaceplateStrip
+            recommendedWorkout={algoNextLabel}
+            recommendedStatus={algoNextStatus}
+            recoveryPct={avgRecoveryPct}
+            seconds={now.getSeconds()}
+            onTapNext={() => {
+              if (!engine.restRecommended && topRec) {
+                setState((prev) => ({
+                  ...prev,
+                  isRestDay: false,
+                  selectedWorkoutId: topRec.workout.id,
+                }));
+              }
+              setTab('train');
+            }}
+            onRecalibrate={recalibrateLcdTilt}
+          />
+          {telemetryStrip}
+        </div>
+      )}
+
+      <div className={state.uiStyle === 'casio-lcd' ? 'casio-lcd-viewport' : 'casio-scroll-host'}>
       <div className="casio-scroll">
       {statusMsg && <div className="toast-bar">&gt; {statusMsg}</div>}
 
-      {state.uiStyle === 'casio-lcd' && (
-        <CasioFaceplateStrip
-          modeLabel={tab.toUpperCase()}
-          nextWorkout={state.isRestDay ? 'REST' : activeWorkout.shortTitle}
-          recoveryPct={
-            Math.round(
-              engine.muscleStats.reduce((sum, m) => sum + m.recoveryPercent, 0) /
-                Math.max(1, engine.muscleStats.length)
-            )
-          }
-          seconds={now.getSeconds()}
-        />
-      )}
-
-      {/* Compact Telemetry Strip */}
-      <div className="lcd-grid-4">
-        <div className="lcd-cell">
-          <span className="lcd-lbl">STEPS</span>
-          <span className="lcd-val">{state.health.steps > 0 ? state.health.steps : '---'}</span>
-        </div>
-        <div className="lcd-cell">
-          <span className="lcd-lbl">SLP-3D</span>
-          <span className="lcd-val">
-            {trackData.sleepScoreAvg3d !== null ? trackData.sleepScoreAvg3d : '---'}
-          </span>
-        </div>
-        <div className="lcd-cell">
-          <span className="lcd-lbl">PROTO-X</span>
-          <span className="lcd-val">{disciplineStreak.days}D</span>
-        </div>
-        <div className="lcd-cell">
-          <span className="lcd-lbl">{state.hideNutrition ? 'ETHANOL' : 'REM-KC'}</span>
-          <span className="lcd-val">
-            {state.hideNutrition ? `${alcoholStreak.days}D` : mealPlan.remaining.kcal}
-          </span>
-        </div>
-      </div>
+      {/* In TACTICAL OLED mode, keep Telemetry Strip inside scroll flow as before */}
+      {state.uiStyle !== 'casio-lcd' && telemetryStrip}
 
       {/* ================= TAB 1: OPS ================= */}
       {tab === 'ops' && (
@@ -2784,112 +2869,197 @@ export default function App() {
                   CASIO LCD 3000
                 </button>
               </div>
-              {state.uiStyle === 'casio-lcd' && (
-                <div className="alert-box" style={{ marginBottom: 8 }}>
-                  <div className="alert-title">3D NEIGUNGS-SCHATTEN AKTIV</div>
-                  <div>NEIGE DEIN IPHONE — DER SCHATTEN UNTER DER LCD-SCHRIFT BEWEGT SICH WIE BEI EINER ECHTEN CASIO-UHR.</div>
-                </div>
+              {state.uiStyle === 'casio-lcd' ? (
+                <>
+                  <div className="alert-box" style={{ marginBottom: 8 }}>
+                    <div className="alert-title">3D NEIGUNGS-SCHATTEN [AUTO-KALIBRIERT]</div>
+                    <div style={{ marginBottom: 6 }}>
+                      KALIBRIERT SICH BEI JEDEM APP-START AUTOMATISCH AUF DEINE HALTEPOSITION.
+                    </div>
+                    <button className="c-btn outline full" onClick={recalibrateLcdTilt}>
+                      NULLPUNKT JETZT NEU KALIBRIEREN
+                    </button>
+                  </div>
+
+                  <div className="dim-text" style={{ marginBottom: 4 }}>
+                    CASIO LCD 3000 VORLAGEN
+                  </div>
+                  <div className="btn-row">
+                    <button
+                      className={`c-btn ${state.casioTheme.preset === 'classic-olive' ? 'active' : ''}`}
+                      onClick={() => setCasioPreset('classic-olive')}
+                    >
+                      KLASSIK-OLIV
+                    </button>
+                    <button
+                      className={`c-btn ${state.casioTheme.preset === 'retro-amber' ? 'active' : ''}`}
+                      onClick={() => setCasioPreset('retro-amber')}
+                    >
+                      BERNSTEIN
+                    </button>
+                    <button
+                      className={`c-btn ${state.casioTheme.preset === 'ice-blue' ? 'active' : ''}`}
+                      onClick={() => setCasioPreset('ice-blue')}
+                    >
+                      EIS-BLAU
+                    </button>
+                    <button
+                      className={`c-btn ${state.casioTheme.preset === 'night-stealth' ? 'active' : ''}`}
+                      onClick={() => setCasioPreset('night-stealth')}
+                    >
+                      STEALTH
+                    </button>
+                  </div>
+
+                  <div className="color-row">
+                    <span>LCD-FLAECHE</span>
+                    <input
+                      type="color"
+                      className="color-input"
+                      value={state.casioTheme.lcdBg}
+                      onChange={(e) => updateCasioColor('lcdBg', e.target.value)}
+                    />
+                  </div>
+                  <div className="color-row">
+                    <span>LCD-SCHRIFT</span>
+                    <input
+                      type="color"
+                      className="color-input"
+                      value={state.casioTheme.ink}
+                      onChange={(e) => updateCasioColor('ink', e.target.value)}
+                    />
+                  </div>
+                  <div className="color-row">
+                    <span>AKZENT 1 (ROT / HAUPT)</span>
+                    <input
+                      type="color"
+                      className="color-input"
+                      value={state.casioTheme.accent1}
+                      onChange={(e) => updateCasioColor('accent1', e.target.value)}
+                    />
+                  </div>
+                  <div className="color-row">
+                    <span>AKZENT 2 (BLAU / RADAR)</span>
+                    <input
+                      type="color"
+                      className="color-input"
+                      value={state.casioTheme.accent2}
+                      onChange={(e) => updateCasioColor('accent2', e.target.value)}
+                    />
+                  </div>
+                  <div className="color-row">
+                    <span>AKZENT 3 (GOLD / RAHMEN)</span>
+                    <input
+                      type="color"
+                      className="color-input"
+                      value={state.casioTheme.accent3}
+                      onChange={(e) => updateCasioColor('accent3', e.target.value)}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="dim-text" style={{ marginBottom: 4 }}>
+                    OLED-FARBPROFIL
+                  </div>
+                  <div className="btn-row">
+                    <button
+                      className={`c-btn ${state.theme.preset === 'night-red' ? 'active' : ''}`}
+                      onClick={() => setThemePreset('night-red')}
+                    >
+                      SCHWARZ/ROT
+                    </button>
+                    <button
+                      className={`c-btn ${state.theme.preset === 'casio-white' ? 'active' : ''}`}
+                      onClick={() => setThemePreset('casio-white')}
+                    >
+                      WEISS/SCHWARZ
+                    </button>
+                    <button
+                      className={`c-btn ${state.theme.preset === 'mil-amber' ? 'active' : ''}`}
+                      onClick={() => setThemePreset('mil-amber')}
+                    >
+                      AMBER
+                    </button>
+                    <button
+                      className={`c-btn ${state.theme.preset === 'lcd-green' ? 'active' : ''}`}
+                      onClick={() => setThemePreset('lcd-green')}
+                    >
+                      GREEN
+                    </button>
+                    <button
+                      className={`c-btn ${state.theme.preset === 'custom' && state.savedCustomTheme ? 'active' : 'outline'}`}
+                      onClick={handleCustomThemeClick}
+                    >
+                      {state.savedCustomTheme ? 'CUSTOM' : '+CUSTOM'}
+                    </button>
+                    {state.savedCustomTheme && (
+                      <button
+                        className="c-btn outline"
+                        title="Aktuelle Farben aktiv in Custom speichern"
+                        onClick={saveCurrentToCustom}
+                      >
+                        SAVE
+                      </button>
+                    )}
+                    {state.theme.preset === 'custom' && state.savedCustomTheme && (
+                      <button
+                        className="c-btn outline"
+                        title="Custom Profil zurücksetzen"
+                        onClick={resetCustomTheme}
+                      >
+                        X
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="color-row">
+                    <span>HINTERGRUND (BG)</span>
+                    <input
+                      type="color"
+                      className="color-input"
+                      value={state.theme.bg}
+                      onChange={(e) => updateCustomColor('bg', e.target.value)}
+                    />
+                  </div>
+                  <div className="color-row">
+                    <span>PANEL-FLAECHE</span>
+                    <input
+                      type="color"
+                      className="color-input"
+                      value={state.theme.panel}
+                      onChange={(e) => updateCustomColor('panel', e.target.value)}
+                    />
+                  </div>
+                  <div className="color-row">
+                    <span>SCHRIFT / DISPLAY (FG)</span>
+                    <input
+                      type="color"
+                      className="color-input"
+                      value={state.theme.fg}
+                      onChange={(e) => updateCustomColor('fg', e.target.value)}
+                    />
+                  </div>
+                  <div className="color-row">
+                    <span>SEKUNDAER-TEXT (DIM)</span>
+                    <input
+                      type="color"
+                      className="color-input"
+                      value={state.theme.dim}
+                      onChange={(e) => updateCustomColor('dim', e.target.value)}
+                    />
+                  </div>
+                  <div className="color-row">
+                    <span>LINIEN / RAHMEN</span>
+                    <input
+                      type="color"
+                      className="color-input"
+                      value={state.theme.line}
+                      onChange={(e) => updateCustomColor('line', e.target.value)}
+                    />
+                  </div>
+                </>
               )}
-
-              <div className="dim-text" style={{ marginBottom: 4 }}>
-                {state.uiStyle === 'casio-lcd' ? 'OLED-FARBPROFIL (FUER TACTICAL-MODUS & APP-ICON)' : 'FARBPROFIL'}
-              </div>
-              <div className="btn-row">
-                <button
-                  className={`c-btn ${state.theme.preset === 'night-red' ? 'active' : ''}`}
-                  onClick={() => setThemePreset('night-red')}
-                >
-                  SCHWARZ/ROT
-                </button>
-                <button
-                  className={`c-btn ${state.theme.preset === 'casio-white' ? 'active' : ''}`}
-                  onClick={() => setThemePreset('casio-white')}
-                >
-                  WEISS/SCHWARZ
-                </button>
-                <button
-                  className={`c-btn ${state.theme.preset === 'mil-amber' ? 'active' : ''}`}
-                  onClick={() => setThemePreset('mil-amber')}
-                >
-                  AMBER
-                </button>
-                <button
-                  className={`c-btn ${state.theme.preset === 'lcd-green' ? 'active' : ''}`}
-                  onClick={() => setThemePreset('lcd-green')}
-                >
-                  GREEN
-                </button>
-                <button
-                  className={`c-btn ${state.theme.preset === 'custom' && state.savedCustomTheme ? 'active' : 'outline'}`}
-                  onClick={handleCustomThemeClick}
-                >
-                  {state.savedCustomTheme ? 'CUSTOM' : '+CUSTOM'}
-                </button>
-                {state.savedCustomTheme && (
-                  <button
-                    className="c-btn outline"
-                    title="Aktuelle Farben aktiv in Custom speichern"
-                    onClick={saveCurrentToCustom}
-                  >
-                    SAVE
-                  </button>
-                )}
-                {state.theme.preset === 'custom' && state.savedCustomTheme && (
-                  <button
-                    className="c-btn outline"
-                    title="Custom Profil zurücksetzen"
-                    onClick={resetCustomTheme}
-                  >
-                    X
-                  </button>
-                )}
-              </div>
-
-              <div className="color-row">
-                <span>HINTERGRUND (BG)</span>
-                <input
-                  type="color"
-                  className="color-input"
-                  value={state.theme.bg}
-                  onChange={(e) => updateCustomColor('bg', e.target.value)}
-                />
-              </div>
-              <div className="color-row">
-                <span>PANEL-FLAECHE</span>
-                <input
-                  type="color"
-                  className="color-input"
-                  value={state.theme.panel}
-                  onChange={(e) => updateCustomColor('panel', e.target.value)}
-                />
-              </div>
-              <div className="color-row">
-                <span>SCHRIFT / DISPLAY (FG)</span>
-                <input
-                  type="color"
-                  className="color-input"
-                  value={state.theme.fg}
-                  onChange={(e) => updateCustomColor('fg', e.target.value)}
-                />
-              </div>
-              <div className="color-row">
-                <span>SEKUNDAER-TEXT (DIM)</span>
-                <input
-                  type="color"
-                  className="color-input"
-                  value={state.theme.dim}
-                  onChange={(e) => updateCustomColor('dim', e.target.value)}
-                />
-              </div>
-              <div className="color-row">
-                <span>LINIEN / RAHMEN</span>
-                <input
-                  type="color"
-                  className="color-input"
-                  value={state.theme.line}
-                  onChange={(e) => updateCustomColor('line', e.target.value)}
-                />
-              </div>
               <div className="color-row" style={{ borderBottom: '1px solid var(--line)' }}>
                 <span>SCHRIFTGROESSE ({state.theme.fontSizePx}PX)</span>
                 <div style={{ display: 'flex', gap: 4 }}>
@@ -3094,6 +3264,7 @@ export default function App() {
         </>
       )}
 
+      </div>
       </div>
       {/* Casio Bottom Function Keys — SETUP moved to top-right rotating gear */}
       <nav className="watch-nav">

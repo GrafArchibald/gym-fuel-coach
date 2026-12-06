@@ -127,6 +127,15 @@ export interface MacroTargets {
 
 export type UiStyle = 'tactical' | 'casio-lcd';
 
+export interface CasioThemeConfig {
+  preset: 'classic-olive' | 'retro-amber' | 'ice-blue' | 'night-stealth' | 'custom';
+  lcdBg: string;
+  ink: string;
+  accent1: string;
+  accent2: string;
+  accent3: string;
+}
+
 export interface ThemeConfig {
   preset: 'night-red' | 'casio-white' | 'mil-amber' | 'lcd-green' | 'custom';
   bg: string;
@@ -197,6 +206,7 @@ export interface AppState {
   targets: MacroTargets;
   bodyWeightKg: number;
   uiStyle: UiStyle;
+  casioTheme: CasioThemeConfig;
   theme: ThemeConfig;
   savedCustomTheme: ThemeConfig | null;
   hideNutrition: boolean;

@@ -1,4 +1,4 @@
-// UNIT-88 // CASIO 3000 WATCH-DIAL WIDGET (Scriptable)
+// GYM-OPS // CASIO 3000 WATCH-DIAL WIDGET (Scriptable)
 // Modus über Widget-Parameter wählbar: "hud" (Standard), "ops" (Training), "streaks" (Streaks & Sleep)
 // Liest automatisch iCloud Drive -> Scriptable/unit88_widget.json
 
@@ -20,6 +20,11 @@ let data = {
   caffAt2300Mg: 0,
   sleepAvg3d: "--",
   vitDDue: false,
+  casioLcdBg: "#aeb99d",
+  casioInk: "#151a13",
+  casioAccent1: "#b53028",
+  casioAccent2: "#3b82b8",
+  casioAccent3: "#c4a265",
 };
 
 if (fm.fileExists(filePath)) {
@@ -39,20 +44,20 @@ ctx.size = new Size(W, H);
 ctx.opaque = true;
 ctx.respectScreenScale = true;
 
-// Casio 3000 Color Palette (authentic reflective sage-olive LCD + matte-black watch casing)
+// Casio 3000 Color Palette (uses your custom Casio colors from SETUP if exported)
 const C_CASE = new Color("#070808");
-const C_LCD = new Color("#aeb99d");
-const C_LCD_SHEEN = new Color("#dce8c8", 0.24);
-const C_LCD_DOT = new Color("#161e12", 0.10);
-const C_LCD_INSET_DARK = new Color("#000000", 0.26);
-const C_LCD_INSET_LIGHT = new Color("#ffffff", 0.20);
-const C_INK = new Color("#151a13");
-const C_INK_DIM = new Color("#364031");
-const C_SHADOW = new Color("#101a0d", 0.30);
-const C_RED = new Color("#b53028");
-const C_BLUE = new Color("#3b82b8");
-const C_GOLD = new Color("#c4a265");
-const C_STEEL = new Color("#d8ddd2");
+const C_LCD = new Color(data.casioLcdBg || "#aeb99d");
+const C_LCD_SHEEN = new Color("#eef8dc", 0.24);
+const C_LCD_DOT = new Color("#121a0e", 0.13);
+const C_LCD_INSET_DARK = new Color("#000000", 0.36);
+const C_LCD_INSET_LIGHT = new Color("#ffffff", 0.22);
+const C_INK = new Color(data.casioInk || "#151a13");
+const C_INK_DIM = new Color(data.casioInk || "#151a13", 0.72);
+const C_SHADOW = new Color("#0c140a", 0.34);
+const C_RED = new Color(data.casioAccent1 || "#b53028");
+const C_BLUE = new Color(data.casioAccent2 || "#3b82b8");
+const C_GOLD = new Color(data.casioAccent3 || "#c4a265");
+const C_STEEL = new Color(data.casioAccent3 || "#d8ddd2");
 const C_WHITE = new Color("#f0f2ec");
 
 // Fill matte-black watch casing
@@ -84,12 +89,12 @@ function drawLcdWindow(x, y, w, h, radius, rimColor) {
     }
   }
 
-  // Recessed 3D glass inner shadow (top & left edges)
+  // Stronger recessed 3D glass inner shadow (top & left edges)
   const topShadow = new Path();
-  topShadow.addRoundedRect(new Rect(x + 1.5, y + 1.5, w - 3, h - 3), Math.max(2, radius - 1), Math.max(2, radius - 1));
+  topShadow.addRoundedRect(new Rect(x + 1.8, y + 1.8, w - 3.6, h - 3.6), Math.max(2, radius - 1), Math.max(2, radius - 1));
   ctx.addPath(topShadow);
   ctx.setStrokeColor(C_LCD_INSET_DARK);
-  ctx.setLineWidth(2.4);
+  ctx.setLineWidth(3.2);
   ctx.strokePath();
 
   // Subtle bottom-right highlight inside bezel
@@ -191,12 +196,13 @@ function drawCasioRadar(cx, cy, r) {
 }
 
 function drawGoldBars(x, y) {
+  const filled = (new Date().getSeconds() % 4) + 1;
   for (let i = 0; i < 4; i++) {
     const bx = x + i * 13;
     const p = new Path();
     p.addRoundedRect(new Rect(bx, y, 10, 6), 1.5, 1.5);
     ctx.addPath(p);
-    ctx.setFillColor(C_LCD);
+    ctx.setFillColor(i < filled ? C_INK : C_LCD);
     ctx.fillPath();
     ctx.addPath(p);
     ctx.setStrokeColor(C_GOLD);
@@ -212,7 +218,7 @@ const dateStr = now
 
 if (IS_SMALL) {
   // SMALL CASIO WATCH DIAL (170 x 170)
-  drawBezelText("UNIT-88", 12, 8, 86, 14, 11, true, C_WHITE, "left");
+  drawBezelText("GYM-OPS", 12, 8, 86, 14, 11, true, C_WHITE, "left");
   drawBezelText("3000", 104, 9, 54, 13, 10, true, C_RED, "right");
 
   if (MODE === "streaks") {
@@ -236,9 +242,9 @@ if (IS_SMALL) {
   drawBezelText("WATER RESIST", 10, 153, 150, 12, 8, true, C_GOLD, "center");
 } else {
   // MEDIUM CASIO 3000 MULTI-WINDOW WATCH DIAL (360 x 170)
-  // Top-left gold indicator bars + UNIT-88 / 3000 center engraving + DATE micro-label
+  // Top-left gold indicator bars + GYM-OPS / 3000 center engraving + DATE micro-label
   drawGoldBars(14, 12);
-  drawBezelText("UNIT-88", 112, 7, 94, 16, 13, true, C_WHITE, "center");
+  drawBezelText("GYM-OPS", 112, 7, 94, 16, 13, true, C_WHITE, "center");
   drawBezelText("3000", 206, 9, 44, 14, 10, true, C_RED, "left");
   drawBezelText(dateStr, 256, 10, 90, 13, 8, true, C_GOLD, "right");
 
