@@ -16,20 +16,18 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Thin perimeter screen bezel that follows iPhone curved corners */
+/* Thin perimeter screen bezel for non-iOS preview; on iOS native .casio-shell itself forms the watch bezel */
 .screen-bezel-frame {
   position: fixed;
-  inset: 3px;
-  border: 1px solid var(--line);
+  inset: 6px;
+  border: 1px solid var(--dim);
   pointer-events: none;
   z-index: 90;
-  border-radius: 16px !important;
+  border-radius: 20px !important;
 }
 
 .is-ios-native .screen-bezel-frame {
-  inset: 2px;
-  border: 1px solid var(--dim);
-  border-radius: 52px !important;
+  display: none;
 }
 
 html,
@@ -61,7 +59,18 @@ body,
   overflow: hidden;
 }
 
-/* Always-pinned top Casio bar aligned with Dynamic Island (left = clock, right = BW/date) */
+.is-ios-native .casio-shell {
+  position: fixed;
+  inset: 8px;
+  width: auto;
+  height: auto;
+  max-width: none;
+  border: 1px solid var(--fg);
+  border-radius: 46px !important;
+  overflow: hidden;
+}
+
+/* Always-pinned top Casio bar aligned with Dynamic Island (left = clock centered, right = gear + BW/date) */
 .watch-top-pinned {
   flex-shrink: 0;
   width: 100%;
@@ -72,7 +81,7 @@ body,
 }
 
 .is-ios-native .watch-top-pinned {
-  padding: 15px 16px 8px 14px;
+  padding: 12px 14px 8px 14px;
 }
 
 .island-bar {
@@ -83,10 +92,16 @@ body,
 }
 
 .is-ios-native .island-bar {
-  grid-template-columns: 1fr 110px 1fr;
+  grid-template-columns: 1fr 122px 1fr;
   align-items: center;
-  min-height: 36px;
+  min-height: 34px;
   gap: 4px;
+}
+
+.island-left {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .island-gap {
@@ -97,30 +112,36 @@ body,
   display: block;
 }
 
+.is-ios-native .island-gap .watch-brand {
+  display: none;
+}
+
 .island-right {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 6px;
   text-align: right;
   line-height: 1.2;
+  padding-left: 2px;
 }
 
 .gear-btn {
   background: transparent;
   border: none;
-  color: var(--fg);
+  color: var(--dim);
   padding: 4px;
   margin: -2px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .gear-btn.active {
-  background: var(--fg);
-  color: var(--bg);
+  background: transparent;
+  color: var(--fg);
 }
 
 .casio-scroll {
@@ -155,6 +176,12 @@ body,
     padding-left: max(env(safe-area-inset-left, 0px), 10px);
     padding-right: max(env(safe-area-inset-right, 0px), 10px);
   }
+  .is-ios-native .casio-shell {
+    inset: 6px;
+    border-radius: 42px !important;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
   .is-ios-native .watch-top-pinned {
     padding: 6px 14px 5px;
   }
@@ -165,6 +192,9 @@ body,
   .is-ios-native .island-gap {
     display: block;
     text-align: center;
+  }
+  .is-ios-native .island-gap .watch-brand {
+    display: inline;
   }
   .landscape-grid {
     display: grid;
@@ -203,7 +233,7 @@ body,
 }
 
 .watch-clock {
-  font-size: 1.16em;
+  font-size: 1.02em;
   font-weight: 700;
   letter-spacing: 0.03em;
   line-height: 1.1;
@@ -520,7 +550,7 @@ body,
 }
 
 .is-ios-native .watch-nav {
-  padding: 6px 16px max(calc(var(--safe-bottom) + 6px), 26px);
+  padding: 6px 14px 14px;
 }
 
 .watch-nav-inner {

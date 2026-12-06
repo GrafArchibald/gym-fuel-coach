@@ -168,4 +168,32 @@ describe('healthSync – sleepScore, weight & Yazio parsing', () => {
     expect(parsed?.sleepRecords.length).toBe(1);
     expect(parsed?.sleepRecords[0].score).toBe(84);
   });
+
+  it('parses German decimal commas, thousands dots and spaces around params', () => {
+    const url = 'gymcoach://sync?kcal=1.250,5 &protein=110,4 &carbs=140 &fat=32,5 &steps=8.420 &weight=88,4';
+    const parsed = parseHealthSyncPayload(url, '2026-12-06');
+    expect(parsed?.meals.length).toBe(1);
+    expect(parsed?.meals[0].kcal).toBe(1251);
+    expect(parsed?.meals[0].protein).toBe(110);
+    expect(parsed?.meals[0].carbs).toBe(140);
+    expect(parsed?.meals[0].fat).toBe(33);
+    expect(parsed?.health.steps).toBe(8420);
+    expect(parsed?.bodyWeightKg).toBe(88.4);
+  });
+
+  it('sums multi-line Apple Health samples', () => {
+    const url = 'gymcoach://sync?kcal=420\n380&steps=3200\n5100';
+    const parsed = parseHealthSyncPayload(url, '2026-12-06');
+    expect(parsed?.meals.length).toBe(1);
+    expect(parsed?.meals[0].kcal).toBe(800);
+    expect(parsed?.health.steps).toBe(8300);
+  });
+
+  it('ignores empty params without clobbering numeric metrics to 0', () => {
+    const url = 'gymcoach://sync?kcal=&protein=&steps=&weight=88,4';
+    const parsed = parseHealthSyncPayload(url, '2026-12-06');
+    expect(parsed?.bodyWeightKg).toBe(88.4);
+    expect(parsed?.meals.length).toBe(0);
+    expect(parsed?.health.steps).toBeUndefined();
+  });
 });

@@ -58,15 +58,71 @@ function decodeBase64Url(str: string): string {
   return new TextDecoder().decode(bytes);
 }
 
+function parseSingleNumber(token: string, isIntegerMetric = false): number | null {
+  const cleaned = token.replace(/[^0-9.,-]/g, '');
+  if (!cleaned || cleaned === '-' || cleaned === '.' || cleaned === ',') return null;
+
+  let normalized = cleaned;
+  const lastComma = cleaned.lastIndexOf(',');
+  const lastDot = cleaned.lastIndexOf('.');
+
+  if (lastComma !== -1 && lastDot !== -1) {
+    if (lastComma > lastDot) {
+      // German format e.g. 1.250,5
+      normalized = cleaned.replace(/\./g, '').replace(',', '.');
+    } else {
+      // US format e.g. 1,250.5
+      normalized = cleaned.replace(/,/g, '');
+    }
+  } else if (lastComma !== -1) {
+    normalized = cleaned.replace(',', '.');
+  } else if (lastDot !== -1 && isIntegerMetric && /^\d{1,3}(\.\d{3})+$/.test(cleaned)) {
+    // German thousands separator on integer metrics (e.g. 8.420 steps, 1.850 kcal)
+    normalized = cleaned.replace(/\./g, '');
+  }
+
+  const num = Number(normalized);
+  return Number.isFinite(num) ? num : null;
+}
+
+function extractNumbers(raw: unknown, isIntegerMetric = false): number[] {
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) ? [raw] : [];
+  }
+  if (typeof raw !== 'string') return [];
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+
+  const results: number[] = [];
+  for (const part of trimmed.split(/[\r\n;]+/)) {
+    const p = part.trim();
+    if (!p) continue;
+    const parsed = parseSingleNumber(p, isIntegerMetric);
+    if (parsed !== null) results.push(parsed);
+  }
+  return results;
+}
+
+function sumNumbers(raw: unknown, isIntegerMetric = false): number | undefined {
+  const nums = extractNumbers(raw, isIntegerMetric);
+  if (nums.length === 0) return undefined;
+  return nums.reduce((acc, n) => acc + n, 0);
+}
+
+function firstNumber(raw: unknown, isIntegerMetric = false): number | undefined {
+  const nums = extractNumbers(raw, isIntegerMetric);
+  return nums.length > 0 ? nums[0] : undefined;
+}
+
 function groupSamplesIntoMeals(samples: RawSample[], dateStr: string): MealEntry[] {
   const normalized = samples
     .map((s) => ({
       time: toHHMM(s.time || s.startDate),
       label: (s.label || s.name || '').toUpperCase(),
-      kcal: Number(s.kcal ?? s.calories ?? 0) || 0,
-      protein: Number(s.protein ?? 0) || 0,
-      carbs: Number(s.carbs ?? 0) || 0,
-      fat: Number(s.fat ?? 0) || 0,
+      kcal: sumNumbers(s.kcal ?? s.calories, true) ?? 0,
+      protein: sumNumbers(s.protein, false) ?? 0,
+      carbs: sumNumbers(s.carbs, false) ?? 0,
+      fat: sumNumbers(s.fat, false) ?? 0,
     }))
     .filter((s) => s.kcal > 0 || s.protein > 0 || s.carbs > 0 || s.fat > 0)
     .sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
@@ -110,7 +166,14 @@ export function parseHealthSyncPayload(rawInput: string, todayStr = getTodayISO(
 
   if (trimmed.includes('://') || trimmed.startsWith('?')) {
     try {
-      const url = trimmed.startsWith('?') ? new URL(`http://local/${trimmed}`) : new URL(trimmed);
+      const sanitizedUrl = trimmed
+        .replace(/\r\n/g, '%0A')
+        .replace(/[\r\n]/g, '%0A')
+        .replace(/\s*&\s*/g, '&')
+        .replace(/\s*=\s*/g, '=');
+      const url = sanitizedUrl.startsWith('?')
+        ? new URL(`http://local/${sanitizedUrl}`)
+        : new URL(sanitizedUrl);
       const dataParam = url.searchParams.get('data') || url.searchParams.get('sync');
       if (dataParam) {
         try {
@@ -125,7 +188,10 @@ export function parseHealthSyncPayload(rawInput: string, todayStr = getTodayISO(
       } else {
         const obj: Record<string, unknown> = {};
         for (const [k, v] of url.searchParams.entries()) {
-          obj[k] = Number.isNaN(Number(v)) || v === '' ? v : Number(v);
+          const key = k.trim();
+          const val = v.trim();
+          if (!key || !val) continue;
+          obj[key] = val;
         }
         if (Object.keys(obj).length > 0) payloadObj = obj;
       }
@@ -157,10 +223,10 @@ export function parseHealthSyncPayload(rawInput: string, todayStr = getTodayISO(
   if (Array.isArray(rawList) && rawList.length > 0) {
     meals = groupSamplesIntoMeals(rawList, dateStr);
   } else {
-    const totalKcal = Number(payloadObj.kcal ?? payloadObj.totalKcal ?? payloadObj.calories ?? 0) || 0;
-    const totalProtein = Number(payloadObj.protein ?? payloadObj.totalProtein ?? 0) || 0;
-    const totalCarbs = Number(payloadObj.carbs ?? payloadObj.totalCarbs ?? 0) || 0;
-    const totalFat = Number(payloadObj.fat ?? payloadObj.totalFat ?? 0) || 0;
+    const totalKcal = sumNumbers(payloadObj.kcal ?? payloadObj.totalKcal ?? payloadObj.calories, true) ?? 0;
+    const totalProtein = sumNumbers(payloadObj.protein ?? payloadObj.totalProtein, false) ?? 0;
+    const totalCarbs = sumNumbers(payloadObj.carbs ?? payloadObj.totalCarbs, false) ?? 0;
+    const totalFat = sumNumbers(payloadObj.fat ?? payloadObj.totalFat, false) ?? 0;
 
     if (totalKcal > 0 || totalProtein > 0) {
       const mealTime = toHHMM(
@@ -187,15 +253,27 @@ export function parseHealthSyncPayload(rawInput: string, todayStr = getTodayISO(
     syncedAt: new Date().toISOString(),
   };
 
-  if (payloadObj.steps !== undefined) health.steps = Math.round(Number(payloadObj.steps) || 0);
-  if (payloadObj.activeKcal !== undefined) health.activeKcal = Math.round(Number(payloadObj.activeKcal) || 0);
-  if (payloadObj.sleepHours !== undefined) health.sleepHours = Number(Number(payloadObj.sleepHours || 0).toFixed(1));
-  if (payloadObj.sleepScore !== undefined) health.sleepScore = Math.round(Number(payloadObj.sleepScore) || 0);
-  if (payloadObj.restingHr !== undefined) health.restingHr = Math.round(Number(payloadObj.restingHr) || 0);
-  if (payloadObj.cardioMinutes !== undefined || payloadObj.activeMinutes !== undefined || payloadObj.activeZoneMinutes !== undefined) {
-    health.cardioMinutes = Math.round(
-      Number(payloadObj.cardioMinutes ?? payloadObj.activeMinutes ?? payloadObj.activeZoneMinutes ?? 0) || 0
-    );
+  const stepsNum = sumNumbers(payloadObj.steps, true);
+  if (stepsNum !== undefined) health.steps = Math.round(stepsNum);
+
+  const activeKcalNum = sumNumbers(payloadObj.activeKcal, true);
+  if (activeKcalNum !== undefined) health.activeKcal = Math.round(activeKcalNum);
+
+  const sleepHoursNum = firstNumber(payloadObj.sleepHours, false);
+  if (sleepHoursNum !== undefined) health.sleepHours = Number(sleepHoursNum.toFixed(1));
+
+  const sleepScoreNum = firstNumber(payloadObj.sleepScore, true);
+  if (sleepScoreNum !== undefined) health.sleepScore = Math.round(sleepScoreNum);
+
+  const restingHrNum = firstNumber(payloadObj.restingHr, true);
+  if (restingHrNum !== undefined) health.restingHr = Math.round(restingHrNum);
+
+  const cardioNum = sumNumbers(
+    payloadObj.cardioMinutes ?? payloadObj.activeMinutes ?? payloadObj.activeZoneMinutes,
+    true
+  );
+  if (cardioNum !== undefined) {
+    health.cardioMinutes = Math.round(cardioNum);
   }
   if (Array.isArray(payloadObj.activities)) {
     health.activities = payloadObj.activities.map(String);
@@ -206,12 +284,12 @@ export function parseHealthSyncPayload(rawInput: string, todayStr = getTodayISO(
   const sleepRecords: SleepRecord[] = [];
   if (Array.isArray(payloadObj.sleepHistory)) {
     for (const item of payloadObj.sleepHistory as RawSleepItem[]) {
-      const sc = Number(item.score ?? item.sleepScore ?? 0);
+      const sc = firstNumber(item.score ?? item.sleepScore, true) ?? 0;
       if (sc > 0 && item.date) {
         sleepRecords.push({
           date: item.date,
           score: Math.round(sc),
-          hours: Number(Number(item.hours ?? item.sleepHours ?? 0).toFixed(1)),
+          hours: Number((firstNumber(item.hours ?? item.sleepHours, false) ?? 0).toFixed(1)),
           source: 'google_health',
         });
       }
@@ -225,8 +303,8 @@ export function parseHealthSyncPayload(rawInput: string, todayStr = getTodayISO(
     });
   }
 
-  const rawWeight = payloadObj.bodyWeightKg ?? payloadObj.bodyWeight ?? payloadObj.weight;
-  const parsedWeight = rawWeight !== undefined ? Number(Number(rawWeight).toFixed(1)) : undefined;
+  const rawWeight = firstNumber(payloadObj.bodyWeightKg ?? payloadObj.bodyWeight ?? payloadObj.weight, false);
+  const parsedWeight = rawWeight !== undefined ? Number(rawWeight.toFixed(1)) : undefined;
   const bodyWeightKg = parsedWeight && parsedWeight >= 35 && parsedWeight <= 250 ? parsedWeight : undefined;
 
   const totalKcal = meals.reduce((s, m) => s + m.kcal, 0);

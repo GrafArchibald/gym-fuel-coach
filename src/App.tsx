@@ -180,12 +180,12 @@ function CasioClock() {
       title="Tippen für Stoppuhr-Modus (STW)"
     >
       {hh}:{mm}:{ss}
-      <span style={{ fontSize: '0.62em', color: 'var(--dim)', marginLeft: 3 }}>.{cc}</span>
+      <span style={{ fontSize: '0.6em', color: 'var(--dim)', marginLeft: 2 }}>.{cc}</span>
     </div>
   );
 }
 
-// Discreet mechanical Casio escapement gear in top-right corner — ticks 15° every second
+// Discreet mechanical Casio escapement gear next to Dynamic Island — ticks 15° every second
 function TickGear({ active, onClick }: { active: boolean; onClick: () => void }) {
   const [sec, setSec] = useState<number>(() => new Date().getSeconds());
   useEffect(() => {
@@ -201,16 +201,14 @@ function TickGear({ active, onClick }: { active: boolean; onClick: () => void })
       title="SETUP"
     >
       <svg
-        width="13"
-        height="13"
+        width="15"
+        height="15"
         viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
+        fill="currentColor"
+        fillRule="evenodd"
         style={{ transform: `rotate(${deg}deg)` }}
       >
-        <circle cx="12" cy="12" r="3.5" />
-        <path d="M12 1.5v3M12 19.5v3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M1.5 12h3M19.5 12h3M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" />
+        <path d="M10.3 2h3.4l.5 2.4c.6.2 1.2.4 1.7.7l2-1.4 2.4 2.4-1.4 2c.3.5.5 1.1.7 1.7L22 10.3v3.4l-2.4.5c-.2.6-.4 1.2-.7 1.7l1.4 2-2.4 2.4-2-1.4c-.5.3-1.1.5-1.7.7L13.7 22h-3.4l-.5-2.4c-.6-.2-1.2-.4-1.7-.7l-2 1.4-2.4-2.4 1.4-2c-.3-.5-.5-1.1-.7-1.7L2 13.7v-3.4l2.4-.5c.2-.6.4-1.2.7-1.7l-1.4-2 2.4-2.4 2 1.4c.5-.3 1.1-.5 1.7-.7L10.3 2zm1.7 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />
       </svg>
     </button>
   );
@@ -517,7 +515,7 @@ export default function App() {
       const otherDaysMeals = prev.meals.filter((m) => m.date !== today);
       return {
         ...prev,
-        meals: [...otherDaysMeals, ...parsed.meals],
+        meals: parsed.meals.length > 0 ? [...otherDaysMeals, ...parsed.meals] : prev.meals,
         bodyWeightKg: parsed.bodyWeightKg ?? prev.bodyWeightKg,
         sleepLogs:
           parsed.sleepRecords.length > 0
@@ -540,6 +538,13 @@ export default function App() {
       window.history.replaceState({}, '', window.location.pathname);
     }
     let handle: { remove: () => void } | null = null;
+    CapApp.getLaunchUrl()
+      .then((launch) => {
+        if (launch?.url && launch.url.includes('sync')) {
+          applySyncPayload(launch.url);
+        }
+      })
+      .catch(() => {});
     CapApp.addListener('appUrlOpen', (event) => {
       if (event.url && event.url.includes('sync')) {
         applySyncPayload(event.url);
@@ -1064,21 +1069,21 @@ export default function App() {
   return (
     <div className="casio-shell">
       <div className="screen-bezel-frame" aria-hidden="true" />
-      {/* Always-Pinned Top Casio Bar — Clock where Apple clock is, BW/Date + rotating Setup gear on the right */}
+      {/* Always-Pinned Top Casio Bar — Centered clock on left, Dynamic Island gap, rotating Setup gear + BW/Date on right */}
       <header className="watch-top-pinned">
         <div className="island-bar">
-          <div>
+          <div className="island-left">
             <CasioClock />
           </div>
           <div className="island-gap">
             <span className="watch-brand" style={{ opacity: 0.55 }}>UNIT-88</span>
           </div>
           <div className="island-right">
+            <TickGear active={tab === 'setup'} onClick={toggleSetup} />
             <div>
               <div style={{ fontWeight: 700, fontSize: '0.86em' }}>BW:{state.bodyWeightKg}KG</div>
               <div className="dim-text" style={{ fontSize: '0.72em' }}>{dayCode}</div>
             </div>
-            <TickGear active={tab === 'setup'} onClick={toggleSetup} />
           </div>
         </div>
       </header>
