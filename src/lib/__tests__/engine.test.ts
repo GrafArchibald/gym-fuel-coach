@@ -32,6 +32,7 @@ describe('defaultPlan – Ruben per-set pyramid & nutrition defaults', () => {
     expect(s.targets.carbs).toBe(200);
     expect(s.targets.fat).toBe(47);
     expect(s.bodyWeightKg).toBe(88);
+    expect(s.uiStyle).toBe('tactical');
     expect(s.theme.preset).toBe('night-red');
   });
 });

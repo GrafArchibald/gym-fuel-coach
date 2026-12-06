@@ -125,6 +125,8 @@ export interface MacroTargets {
   addActiveKcalBonus: boolean;
 }
 
+export type UiStyle = 'tactical' | 'casio-lcd';
+
 export interface ThemeConfig {
   preset: 'night-red' | 'casio-white' | 'mil-amber' | 'lcd-green' | 'custom';
   bg: string;
@@ -194,6 +196,7 @@ export interface AppState {
   health: HealthSnapshot;
   targets: MacroTargets;
   bodyWeightKg: number;
+  uiStyle: UiStyle;
   theme: ThemeConfig;
   savedCustomTheme: ThemeConfig | null;
   hideNutrition: boolean;

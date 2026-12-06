@@ -1,5 +1,6 @@
 import UIKit
 import WebKit
+import CoreMotion
 import Capacitor
 
 private class AppIconMessageHandler: NSObject, WKScriptMessageHandler {
@@ -53,12 +54,58 @@ private class ShareFileMessageHandler: NSObject, WKScriptMessageHandler {
     }
 }
 
+private class TiltMotionHandler: NSObject, WKScriptMessageHandler {
+    private let motionManager = CMMotionManager()
+    weak var webView: WKWebView?
+    private var isRequested = false
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        let cmd = (message.body as? String)?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+        if cmd == "start" {
+            isRequested = true
+            startUpdates()
+        } else if cmd == "stop" {
+            isRequested = false
+            stopUpdates()
+        }
+    }
+
+    func pause() {
+        stopUpdates()
+    }
+
+    func resume() {
+        if isRequested {
+            startUpdates()
+        }
+    }
+
+    private func startUpdates() {
+        guard motionManager.isDeviceMotionAvailable, !motionManager.isDeviceMotionActive else { return }
+        motionManager.deviceMotionUpdateInterval = 1.0 / 30.0
+        motionManager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
+            guard let self = self, let m = motion, let wv = self.webView else { return }
+            let nx = max(-1.0, min(1.0, m.gravity.x * 1.85))
+            let ny = max(-1.0, min(1.0, (m.gravity.y + 0.62) * 1.85))
+            let js = String(format: "window.__onLcdTilt && window.__onLcdTilt(%.3f, %.3f)", nx, ny)
+            wv.evaluateJavaScript(js, completionHandler: nil)
+        }
+    }
+
+    private func stopUpdates() {
+        if motionManager.isDeviceMotionActive {
+            motionManager.stopDeviceMotionUpdates()
+        }
+    }
+}
+
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var window: UIWindow?
     private let iconHandler = AppIconMessageHandler()
     private let shareHandler = ShareFileMessageHandler()
+    private let tiltHandler = TiltMotionHandler()
     private var iconBridgeAttached = false
 
     private func attachIconBridgeIfNeeded() {
@@ -66,8 +113,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         guard !iconBridgeAttached else { return }
         if let vc = self.window?.rootViewController as? CAPBridgeViewController,
            let webView = vc.webView {
+            tiltHandler.webView = webView
             webView.configuration.userContentController.add(iconHandler, name: "setAppIcon")
             webView.configuration.userContentController.add(shareHandler, name: "shareFile")
+            webView.configuration.userContentController.add(tiltHandler, name: "lcdTilt")
             iconBridgeAttached = true
         }
     }
@@ -79,12 +128,17 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
 
-    func applicationWillResignActive(_ application: UIApplication) {}
-    func applicationDidEnterBackground(_ application: UIApplication) {}
+    func applicationWillResignActive(_ application: UIApplication) {
+        tiltHandler.pause()
+    }
+    func applicationDidEnterBackground(_ application: UIApplication) {
+        tiltHandler.pause()
+    }
     func applicationWillEnterForeground(_ application: UIApplication) {}
 
     func applicationDidBecomeActive(_ application: UIApplication) {
         attachIconBridgeIfNeeded()
+        tiltHandler.resume()
     }
 
     func applicationWillTerminate(_ application: UIApplication) {}

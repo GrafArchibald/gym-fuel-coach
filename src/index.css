@@ -11,9 +11,12 @@
 
 * {
   box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root:not(.ui-casio-lcd) * {
   border-radius: 0 !important;
   box-shadow: none !important;
-  -webkit-tap-highlight-color: transparent;
 }
 
 /* Thin perimeter screen bezel for non-iOS preview; on iOS native .casio-shell itself forms the watch bezel */
@@ -686,4 +689,471 @@ body,
   font-size: 0.78em;
   word-break: break-all;
   margin: 6px 0;
+}
+
+/* ==========================================================================
+   CASIO LCD 3000 // AUTHENTIC WATCH-DIAL MODE WITH 3D TILT-REACTIVE SHADOWS
+   ========================================================================== */
+
+:root.ui-casio-lcd {
+  --bg: #080908;
+  --panel: #aeb99d;
+  --fg: #161b14;
+  --dim: #3d4737;
+  --line: rgba(22, 27, 20, 0.28);
+  --lcd-sx: 1.5px;
+  --lcd-sy: 2.1px;
+  --lcd-bx: 2.2px;
+  --lcd-by: 3.2px;
+  --lcd-sheen-x: 32%;
+  --lcd-sheen-y: 20%;
+  --casio-red: #b53028;
+  --casio-blue: #3b82b8;
+  --casio-gold: #c4a265;
+  --casio-steel: #d8ddd2;
+}
+
+html.ui-casio-lcd,
+.ui-casio-lcd body,
+.ui-casio-lcd #root {
+  background: #080908;
+  color: #161b14;
+}
+
+.ui-casio-lcd .casio-shell {
+  background: #080908;
+}
+
+.is-ios-native.ui-casio-lcd .casio-shell {
+  border: 1.5px solid #2b302a;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.9);
+}
+
+.ui-casio-lcd .screen-bezel-frame {
+  border: 1.5px solid #2d332c;
+}
+
+/* Top Pinned Bar: Recessed Crimson-Rimmed Casio LCD Header Window */
+.ui-casio-lcd .watch-top-pinned {
+  background: #080908;
+  border-bottom: none;
+  padding: 8px 10px 4px;
+}
+
+.is-ios-native.ui-casio-lcd .watch-top-pinned {
+  padding: 10px 10px 4px;
+}
+
+.ui-casio-lcd .island-bar {
+  background-color: #aeb99d;
+  background-image:
+    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(240, 248, 224, 0.36), transparent 62%),
+    radial-gradient(rgba(22, 30, 18, 0.12) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 4px 4px;
+  border: 1.5px solid var(--casio-red);
+  border-radius: 14px;
+  padding: 5px 10px;
+  box-shadow:
+    inset var(--lcd-bx) var(--lcd-by) 7px rgba(0, 0, 0, 0.36),
+    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 3px rgba(255, 255, 255, 0.24);
+}
+
+.is-ios-native.ui-casio-lcd .island-bar {
+  min-height: 40px;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.ui-casio-lcd .watch-clock {
+  color: #151a13;
+  text-shadow: calc(var(--lcd-sx) * 1.35) calc(var(--lcd-sy) * 1.35) 0.7px rgba(14, 22, 12, 0.34);
+}
+
+.ui-casio-lcd .island-right {
+  color: #151a13;
+  text-shadow: var(--lcd-sx) var(--lcd-sy) 0.5px rgba(14, 22, 12, 0.28);
+}
+
+.ui-casio-lcd .gear-btn {
+  color: #2c3528;
+  filter: drop-shadow(var(--lcd-sx) var(--lcd-sy) 0.4px rgba(14, 22, 12, 0.28));
+}
+
+.ui-casio-lcd .gear-btn.active {
+  color: var(--casio-red);
+  background: transparent;
+}
+
+/* Scroll canvas stays pure matte-black watch casing so LCD cutouts float inside */
+.ui-casio-lcd .casio-scroll {
+  background: #080908;
+  padding-top: 6px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+/* Iconic Casio 3000 Faceplate Strip (Gold bars + Blue Radar + UNIT-88 3000 + Mini Mode Window) */
+.casio-faceplate {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px 8px;
+}
+
+.casio-fp-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.casio-gold-bars {
+  display: flex;
+  gap: 3px;
+  padding-left: 2px;
+}
+
+.casio-gold-bars span {
+  display: block;
+  width: 11px;
+  height: 6px;
+  background: #9fa98e;
+  border: 1px solid var(--casio-gold);
+  border-radius: 2px;
+  box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.casio-radar-win {
+  width: 52px;
+  height: 52px;
+  border-radius: 11px;
+  border: 1.5px solid var(--casio-blue);
+  background-color: #aeb99d;
+  background-image:
+    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(240, 248, 224, 0.38), transparent 60%),
+    radial-gradient(rgba(22, 30, 18, 0.12) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 4px 4px;
+  box-shadow:
+    inset var(--lcd-bx) var(--lcd-by) 6px rgba(0, 0, 0, 0.38),
+    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 2px rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.casio-radar-svg {
+  filter: drop-shadow(var(--lcd-sx) var(--lcd-sy) 0.5px rgba(14, 22, 12, 0.3));
+}
+
+.casio-fp-center {
+  text-align: center;
+  line-height: 1.05;
+}
+
+.casio-brand-white {
+  color: #f0f2ec;
+  font-size: 1.32em;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.casio-brand-red {
+  color: var(--casio-red);
+  font-size: 0.95em;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  margin-top: 2px;
+}
+
+.casio-fp-sub {
+  color: var(--casio-gold);
+  font-size: 0.64em;
+  letter-spacing: 0.14em;
+  margin-top: 4px;
+  opacity: 0.88;
+}
+
+.casio-fp-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.casio-micro-lbl {
+  color: var(--casio-gold);
+  font-size: 0.62em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  padding-right: 4px;
+}
+
+.casio-mini-win {
+  min-width: 78px;
+  border-radius: 10px;
+  border: 1.5px solid var(--casio-red);
+  background-color: #aeb99d;
+  background-image:
+    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(240, 248, 224, 0.35), transparent 62%),
+    radial-gradient(rgba(22, 30, 18, 0.12) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 4px 4px;
+  padding: 5px 8px;
+  text-align: center;
+  box-shadow:
+    inset var(--lcd-bx) var(--lcd-by) 6px rgba(0, 0, 0, 0.38),
+    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 2px rgba(255, 255, 255, 0.22);
+}
+
+.casio-mini-mode {
+  color: #151a13;
+  font-weight: 800;
+  font-size: 0.92em;
+  letter-spacing: 0.1em;
+  text-shadow: var(--lcd-sx) var(--lcd-sy) 0.5px rgba(14, 22, 12, 0.3);
+}
+
+.casio-mini-ops {
+  color: #343e2f;
+  font-size: 0.7em;
+  font-weight: 700;
+  margin-top: 1px;
+  text-shadow: var(--lcd-sx) var(--lcd-sy) 0.4px rgba(14, 22, 12, 0.24);
+}
+
+/* Telemetry Strip as Recessed Sage-Olive LCD Window with Steel Rim */
+.ui-casio-lcd .lcd-grid-4 {
+  border: 1.5px solid var(--casio-steel);
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: #aeb99d;
+  background-image:
+    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(240, 248, 224, 0.34), transparent 62%),
+    radial-gradient(rgba(22, 30, 18, 0.11) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 4px 4px;
+  box-shadow:
+    inset var(--lcd-bx) var(--lcd-by) 7px rgba(0, 0, 0, 0.36),
+    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 3px rgba(255, 255, 255, 0.22);
+  margin-bottom: 10px;
+}
+
+.ui-casio-lcd .lcd-cell {
+  background: transparent;
+  border-right: 1px solid rgba(22, 27, 20, 0.22);
+  border-bottom: none;
+  padding: 6px 6px;
+}
+
+.ui-casio-lcd .lcd-cell:last-child {
+  border-right: none;
+}
+
+.ui-casio-lcd .lcd-lbl {
+  color: #384233;
+  text-shadow: calc(var(--lcd-sx) * 0.8) calc(var(--lcd-sy) * 0.8) 0.4px rgba(14, 22, 12, 0.22);
+}
+
+.ui-casio-lcd .lcd-val {
+  color: #141912;
+  text-shadow: calc(var(--lcd-sx) * 1.2) calc(var(--lcd-sy) * 1.2) 0.6px rgba(14, 22, 12, 0.32);
+}
+
+/* Recessed Casio LCD Modules with Alternating Signature Accent Rims */
+.ui-casio-lcd .module {
+  background-color: #aeb99d;
+  background-image:
+    radial-gradient(circle at var(--lcd-sheen-x) var(--lcd-sheen-y), rgba(240, 248, 224, 0.35), transparent 60%),
+    radial-gradient(rgba(22, 30, 18, 0.11) 0.75px, transparent 0.75px);
+  background-size: 100% 100%, 4px 4px;
+  border: 1.5px solid var(--casio-red);
+  border-radius: 14px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  color: #151a13;
+  box-shadow:
+    inset var(--lcd-bx) var(--lcd-by) 8px rgba(0, 0, 0, 0.36),
+    inset calc(var(--lcd-bx) * -0.45) calc(var(--lcd-by) * -0.45) 3px rgba(255, 255, 255, 0.24);
+}
+
+.ui-casio-lcd .module:nth-of-type(3n + 2),
+.ui-casio-lcd .landscape-grid > div:nth-child(2) .module {
+  border-color: var(--casio-steel);
+}
+
+.ui-casio-lcd .module:nth-of-type(3n + 3) {
+  border-color: var(--casio-blue);
+}
+
+.ui-casio-lcd .module-head {
+  border-bottom: 1px solid rgba(22, 27, 20, 0.26);
+  background: rgba(20, 28, 16, 0.08);
+  color: #151a13;
+  text-shadow: var(--lcd-sx) var(--lcd-sy) 0.5px rgba(14, 22, 12, 0.26);
+}
+
+.ui-casio-lcd .module-body {
+  color: #151a13;
+  text-shadow: var(--lcd-sx) var(--lcd-sy) 0.5px rgba(14, 22, 12, 0.27);
+}
+
+.ui-casio-lcd .big-readout,
+.ui-casio-lcd .dial-time-big {
+  color: #121710;
+  text-shadow: calc(var(--lcd-sx) * 1.4) calc(var(--lcd-sy) * 1.4) 0.8px rgba(14, 22, 12, 0.35);
+}
+
+.ui-casio-lcd .dim-text,
+.ui-casio-lcd .tl-hint,
+.ui-casio-lcd .ex-tag,
+.ui-casio-lcd .data-table th {
+  color: #364031;
+}
+
+.ui-casio-lcd .reason-list {
+  border-left: 2px solid rgba(22, 27, 20, 0.45);
+}
+
+/* LCD Buttons & Controls inside Recessed Windows */
+.ui-casio-lcd .c-btn {
+  background: rgba(20, 28, 16, 0.06);
+  border: 1px solid rgba(22, 27, 20, 0.48);
+  border-radius: 5px;
+  color: #1b2218;
+  text-shadow: calc(var(--lcd-sx) * 0.8) calc(var(--lcd-sy) * 0.8) 0.4px rgba(14, 22, 12, 0.22);
+}
+
+.ui-casio-lcd .c-btn.outline {
+  border-color: #161b14;
+  color: #161b14;
+}
+
+.ui-casio-lcd .c-btn.active,
+.ui-casio-lcd .c-btn.solid {
+  background: #161b14;
+  border-color: #161b14;
+  color: #b7c2a6;
+  text-shadow: none;
+  box-shadow: var(--lcd-sx) var(--lcd-sy) 1px rgba(14, 22, 12, 0.26);
+}
+
+/* Segmented LCD Bars with 3D Drop Shadow */
+.ui-casio-lcd .seg {
+  border: 1px solid rgba(22, 27, 20, 0.3);
+  background: rgba(22, 27, 20, 0.06);
+  border-radius: 1px;
+}
+
+.ui-casio-lcd .seg.on {
+  background: #161b14;
+  border-color: #161b14;
+  filter: drop-shadow(var(--lcd-sx) var(--lcd-sy) 0.4px rgba(14, 22, 12, 0.28));
+}
+
+/* Alerts, Sub-blocks, Inputs & Tables inside LCD Windows */
+.ui-casio-lcd .alert-box {
+  border: 1px solid rgba(22, 27, 20, 0.55);
+  border-radius: 6px;
+  background: rgba(20, 28, 16, 0.07);
+}
+
+.ui-casio-lcd .alert-box.inverted {
+  background: #161b14;
+  border-color: var(--casio-red);
+  color: #c2cdb2;
+  text-shadow: none;
+}
+
+.ui-casio-lcd .ex-block,
+.ui-casio-lcd .tl-row.gym,
+.ui-casio-lcd .code-block {
+  background: rgba(20, 28, 16, 0.07);
+  border-color: rgba(22, 27, 20, 0.35);
+  border-radius: 6px;
+}
+
+.ui-casio-lcd .c-input {
+  background: rgba(235, 244, 220, 0.42);
+  border: 1px solid rgba(22, 27, 20, 0.5);
+  border-radius: 5px;
+  color: #141912;
+  text-shadow: none;
+}
+
+.ui-casio-lcd .c-input:focus {
+  border-color: #141912;
+  background: rgba(242, 250, 228, 0.65);
+}
+
+.ui-casio-lcd .toast-bar {
+  background: #161b14;
+  border: 1.5px solid var(--casio-gold);
+  border-radius: 8px;
+  color: #c6d1b6;
+  text-shadow: none;
+}
+
+.ui-casio-lcd .dial-tick {
+  background: rgba(22, 27, 20, 0.28);
+}
+
+.ui-casio-lcd .dial-tick.major {
+  background: rgba(22, 27, 20, 0.55);
+}
+
+.ui-casio-lcd .dial-tick.active {
+  background: var(--casio-red);
+  width: 2px;
+}
+
+/* Physical Matte-Black Casio Lower Bezel & Watch Pushers */
+.ui-casio-lcd .watch-nav {
+  background: #080908;
+  border-top: 1px solid #1e231d;
+}
+
+.ui-casio-lcd .watch-nav-inner {
+  border: none;
+  gap: 5px;
+}
+
+.ui-casio-lcd .nav-key {
+  background: #131613;
+  border: 1px solid #2d332c;
+  border-radius: 8px;
+  color: #9ba592;
+  padding: 10px 4px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.ui-casio-lcd .nav-key:last-child {
+  border-right: 1px solid #2d332c;
+}
+
+.ui-casio-lcd .nav-key.active {
+  background-color: #aeb99d;
+  background-image: radial-gradient(rgba(22, 30, 18, 0.1) 0.75px, transparent 0.75px);
+  background-size: 4px 4px;
+  border: 1.5px solid var(--casio-red);
+  color: #141912;
+  text-shadow: var(--lcd-sx) var(--lcd-sy) 0.5px rgba(14, 22, 12, 0.28);
+  box-shadow: inset var(--lcd-bx) var(--lcd-by) 5px rgba(0, 0, 0, 0.34);
+}
+
+.casio-bezel-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: 0.65em;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+}
+
+.casio-bf-gold {
+  color: var(--casio-gold);
+}
+
+.casio-bf-white {
+  color: #e6eae1;
 }

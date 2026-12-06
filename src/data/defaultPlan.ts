@@ -425,6 +425,7 @@ export function createInitialState(): AppState {
       addActiveKcalBonus: false,
     },
     bodyWeightKg: 88,
+    uiStyle: 'tactical',
     theme: { ...THEME_PRESETS['night-red'] },
     savedCustomTheme: null,
     hideNutrition: false,

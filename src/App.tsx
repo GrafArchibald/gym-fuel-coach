@@ -64,6 +64,7 @@ function loadState(): AppState {
         : [],
       health,
       targets: { ...initial.targets, ...(parsed.targets || {}) },
+      uiStyle: parsed.uiStyle === 'casio-lcd' ? 'casio-lcd' : 'tactical',
       theme: { ...initial.theme, ...(parsed.theme || {}) },
       savedCustomTheme: parsed.savedCustomTheme || null,
     };
@@ -211,6 +212,72 @@ function TickGear({ active, onClick }: { active: boolean; onClick: () => void })
         <path d="M10.3 2h3.4l.5 2.4c.6.2 1.2.4 1.7.7l2-1.4 2.4 2.4-1.4 2c.3.5.5 1.1.7 1.7L22 10.3v3.4l-2.4.5c-.2.6-.4 1.2-.7 1.7l1.4 2-2.4 2.4-2-1.4c-.5.3-1.1.5-1.7.7L13.7 22h-3.4l-.5-2.4c-.6-.2-1.2-.4-1.7-.7l-2 1.4-2.4-2.4 1.4-2c-.3-.5-.5-1.1-.7-1.7L2 13.7v-3.4l2.4-.5c.2-.6.4-1.2.7-1.7l-1.4-2 2.4-2.4 2 1.4c.5-.3 1.1-.5 1.7-.7L10.3 2zm1.7 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z" />
       </svg>
     </button>
+  );
+}
+
+// Authentic Casio 3000 / AE-1200 watch faceplate strip (rendered in CASIO LCD 3000 mode)
+function CasioFaceplateStrip({
+  modeLabel,
+  nextWorkout,
+  recoveryPct,
+  seconds,
+}: {
+  modeLabel: string;
+  nextWorkout: string;
+  recoveryPct: number;
+  seconds: number;
+}) {
+  const angleRad = ((seconds % 60) * 6 - 90) * (Math.PI / 180);
+  const hx = (24 + Math.cos(angleRad) * 14).toFixed(1);
+  const hy = (24 + Math.sin(angleRad) * 14).toFixed(1);
+  const circ = 2 * Math.PI * 17;
+  const dashOffset = circ * (1 - Math.min(100, Math.max(0, recoveryPct)) / 100);
+
+  return (
+    <div className="casio-faceplate">
+      <div className="casio-fp-left">
+        <div className="casio-gold-bars" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+        <div className="casio-radar-win">
+          <svg className="casio-radar-svg" width="44" height="44" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="19" fill="none" stroke="rgba(22,27,20,0.22)" strokeWidth="1" />
+            <circle
+              cx="24"
+              cy="24"
+              r="17"
+              fill="none"
+              stroke="#161b14"
+              strokeWidth="2.5"
+              strokeDasharray={circ}
+              strokeDashoffset={dashOffset}
+              transform="rotate(-90 24 24)"
+            />
+            <line x1="24" y1="5" x2="24" y2="43" stroke="rgba(22,27,20,0.38)" strokeWidth="1" />
+            <line x1="5" y1="24" x2="43" y2="24" stroke="rgba(22,27,20,0.38)" strokeWidth="1" />
+            <line x1="24" y1="24" x2={hx} y2={hy} stroke="#161b14" strokeWidth="1.6" />
+            <circle cx="24" cy="24" r="4.2" fill="#161b14" />
+          </svg>
+        </div>
+      </div>
+
+      <div className="casio-fp-center">
+        <div className="casio-brand-white">UNIT-88</div>
+        <div className="casio-brand-red">3000</div>
+        <div className="casio-fp-sub">WR 100M // 3D LCD</div>
+      </div>
+
+      <div className="casio-fp-right">
+        <div className="casio-micro-lbl">MODE</div>
+        <div className="casio-mini-win">
+          <div className="casio-mini-mode">{modeLabel}</div>
+          <div className="casio-mini-ops">{nextWorkout}</div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -473,6 +540,8 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement;
+    const isLcd = state.uiStyle === 'casio-lcd';
+    root.classList.toggle('ui-casio-lcd', isLcd);
     root.style.setProperty('--bg', state.theme.bg);
     root.style.setProperty('--panel', state.theme.panel);
     root.style.setProperty('--fg', state.theme.fg);
@@ -480,9 +549,100 @@ export default function App() {
     root.style.setProperty('--line', state.theme.line);
     root.style.setProperty('--font-size', `${state.theme.fontSizePx}px`);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', state.theme.bg);
+    if (metaTheme) metaTheme.setAttribute('content', isLcd ? '#080908' : state.theme.bg);
     syncNativeAppIcon(state.theme);
-  }, [state.theme]);
+  }, [state.theme, state.uiStyle]);
+
+  // Real 3D Casio LCD ink drop-shadow & glass sheen driven by iPhone CoreMotion tilt (with Web/desktop fallback)
+  useEffect(() => {
+    const root = document.documentElement;
+    if (state.uiStyle !== 'casio-lcd') {
+      root.style.removeProperty('--lcd-sx');
+      root.style.removeProperty('--lcd-sy');
+      root.style.removeProperty('--lcd-bx');
+      root.style.removeProperty('--lcd-by');
+      root.style.removeProperty('--lcd-sheen-x');
+      root.style.removeProperty('--lcd-sheen-y');
+      return;
+    }
+
+    let targetX = 0;
+    let targetY = 0;
+    let curX = 0;
+    let curY = 0;
+    let rafId = 0;
+    let lastAppliedX = 99;
+    let lastAppliedY = 99;
+
+    const applyVars = (nx: number, ny: number) => {
+      // Shadow shifts opposite to tilt, mimicking dark LCD segments floating ~1.5mm above the reflective backing plate
+      const sx = (1.5 - nx * 3.0).toFixed(2);
+      const sy = (2.1 - ny * 3.0).toFixed(2);
+      const bx = (2.2 - nx * 3.2).toFixed(2);
+      const by = (3.2 - ny * 3.2).toFixed(2);
+      const sheenX = (32 + nx * 28).toFixed(1);
+      const sheenY = (20 + ny * 24).toFixed(1);
+      root.style.setProperty('--lcd-sx', `${sx}px`);
+      root.style.setProperty('--lcd-sy', `${sy}px`);
+      root.style.setProperty('--lcd-bx', `${bx}px`);
+      root.style.setProperty('--lcd-by', `${by}px`);
+      root.style.setProperty('--lcd-sheen-x', `${sheenX}%`);
+      root.style.setProperty('--lcd-sheen-y', `${sheenY}%`);
+    };
+
+    applyVars(0, 0);
+
+    const tick = () => {
+      curX += (targetX - curX) * 0.16;
+      curY += (targetY - curY) * 0.16;
+      if (Math.abs(curX - lastAppliedX) > 0.004 || Math.abs(curY - lastAppliedY) > 0.004) {
+        applyVars(curX, curY);
+        lastAppliedX = curX;
+        lastAppliedY = curY;
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+
+    const win = window as unknown as {
+      __onLcdTilt?: (nx: number, ny: number) => void;
+      webkit?: { messageHandlers?: { lcdTilt?: { postMessage: (cmd: string) => void } } };
+    };
+    win.__onLcdTilt = (nx: number, ny: number) => {
+      targetX = Math.max(-1, Math.min(1, nx));
+      targetY = Math.max(-1, Math.min(1, ny));
+    };
+
+    const nativeTilt = win.webkit?.messageHandlers?.lcdTilt;
+    if (nativeTilt) {
+      nativeTilt.postMessage('start');
+    }
+
+    const onOrientation = (e: DeviceOrientationEvent) => {
+      if (e.gamma === null || e.beta === null) return;
+      targetX = Math.max(-1, Math.min(1, e.gamma / 32));
+      targetY = Math.max(-1, Math.min(1, (e.beta - 45) / 32));
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return;
+      targetX = Math.max(-1, Math.min(1, (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2));
+      targetY = Math.max(-1, Math.min(1, (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2));
+    };
+
+    window.addEventListener('deviceorientation', onOrientation);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('deviceorientation', onOrientation);
+      window.removeEventListener('pointermove', onPointerMove);
+      delete win.__onLcdTilt;
+      if (nativeTilt) {
+        nativeTilt.postMessage('stop');
+      }
+    };
+  }, [state.uiStyle]);
 
   useEffect(() => {
     try {
@@ -1121,6 +1281,20 @@ export default function App() {
 
       <div className="casio-scroll">
       {statusMsg && <div className="toast-bar">&gt; {statusMsg}</div>}
+
+      {state.uiStyle === 'casio-lcd' && (
+        <CasioFaceplateStrip
+          modeLabel={tab.toUpperCase()}
+          nextWorkout={state.isRestDay ? 'REST' : activeWorkout.shortTitle}
+          recoveryPct={
+            Math.round(
+              engine.muscleStats.reduce((sum, m) => sum + m.recoveryPercent, 0) /
+                Math.max(1, engine.muscleStats.length)
+            )
+          }
+          seconds={now.getSeconds()}
+        />
+      )}
 
       {/* Compact Telemetry Strip */}
       <div className="lcd-grid-4">
@@ -2587,6 +2761,39 @@ export default function App() {
               </button>
             </div>
             <div className="module-body">
+              <div className="dim-text" style={{ marginBottom: 4 }}>
+                APP-DESIGN MODUS [UMSCHALTBAR]
+              </div>
+              <div className="grid-2" style={{ marginBottom: 8 }}>
+                <button
+                  className={`c-btn ${state.uiStyle === 'tactical' ? 'active' : 'outline'}`}
+                  onClick={() => {
+                    setState((prev) => ({ ...prev, uiStyle: 'tactical' }));
+                    flashStatus('DESIGN: TACTICAL OLED');
+                  }}
+                >
+                  TACTICAL OLED
+                </button>
+                <button
+                  className={`c-btn ${state.uiStyle === 'casio-lcd' ? 'active' : 'outline'}`}
+                  onClick={() => {
+                    setState((prev) => ({ ...prev, uiStyle: 'casio-lcd' }));
+                    flashStatus('DESIGN: CASIO LCD 3000 [3D SCHATTEN]');
+                  }}
+                >
+                  CASIO LCD 3000
+                </button>
+              </div>
+              {state.uiStyle === 'casio-lcd' && (
+                <div className="alert-box" style={{ marginBottom: 8 }}>
+                  <div className="alert-title">3D NEIGUNGS-SCHATTEN AKTIV</div>
+                  <div>NEIGE DEIN IPHONE — DER SCHATTEN UNTER DER LCD-SCHRIFT BEWEGT SICH WIE BEI EINER ECHTEN CASIO-UHR.</div>
+                </div>
+              )}
+
+              <div className="dim-text" style={{ marginBottom: 4 }}>
+                {state.uiStyle === 'casio-lcd' ? 'OLED-FARBPROFIL (FUER TACTICAL-MODUS & APP-ICON)' : 'FARBPROFIL'}
+              </div>
               <div className="btn-row">
                 <button
                   className={`c-btn ${state.theme.preset === 'night-red' ? 'active' : ''}`}
@@ -2918,6 +3125,12 @@ export default function App() {
             TRACK
           </button>
         </div>
+        {state.uiStyle === 'casio-lcd' && (
+          <div className="casio-bezel-footer" aria-hidden="true">
+            <span className="casio-bf-gold">— FIELD TIME —</span>
+            <span className="casio-bf-white">WATER RESIST</span>
+          </div>
+        )}
       </nav>
     </div>
   );
