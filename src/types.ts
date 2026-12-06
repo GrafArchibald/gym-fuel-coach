@@ -131,9 +131,10 @@ export interface CasioThemeConfig {
   preset: 'classic-olive' | 'illuminator' | 'retro-amber' | 'ice-blue' | 'night-stealth' | 'custom';
   lcdBg: string;
   ink: string;
-  accent1: string;
-  accent2: string;
-  accent3: string;
+  accent1: string; // Top clock/BW cutouts & active nav
+  accent2: string; // Middle 3-window strip (Radar, Day-bar, Next Ops)
+  accent3: string; // Telemetry strip & main LCD viewport
+  accent4: string; // Micro-engravings & 4 second-pulse bars
 }
 
 export interface ThemeConfig {

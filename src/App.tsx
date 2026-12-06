@@ -189,14 +189,9 @@ function CasioClock() {
   );
 }
 
-// Discreet mechanical Casio escapement gear next to Dynamic Island — ticks 15° every second
-function TickGear({ active, onClick }: { active: boolean; onClick: () => void }) {
-  const [sec, setSec] = useState<number>(() => new Date().getSeconds());
-  useEffect(() => {
-    const id = window.setInterval(() => setSec(new Date().getSeconds()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-  const deg = (sec % 24) * 15;
+// Discreet mechanical Casio escapement gear next to Dynamic Island — synced to exact clock second
+function TickGear({ active, seconds, onClick }: { active: boolean; seconds: number; onClick: () => void }) {
+  const deg = (seconds % 24) * 15;
   return (
     <button
       className={`gear-btn ${active ? 'active' : ''}`}
@@ -218,7 +213,7 @@ function TickGear({ active, onClick }: { active: boolean; onClick: () => void })
   );
 }
 
-// Authentic Casio 3000 / AE-1200 watch faceplate strip (rendered fixed at top in CASIO LCD 3000 mode)
+// Authentic Casio watch faceplate strip: 3 equal-height, evenly-spaced, color-matched LCD instruments
 function CasioFaceplateStrip({
   recommendedWorkout,
   recommendedStatus,
@@ -241,7 +236,7 @@ function CasioFaceplateStrip({
   const hy = (24 + Math.sin(angleRad) * 14).toFixed(1);
   const circ = 2 * Math.PI * 17;
   const dashOffset = circ * (1 - Math.min(100, Math.max(0, recoveryPct)) / 100);
-  // 5-step sequence: 0 (all empty) -> 1 -> 2 -> 3 -> 4 -> 0
+  // Exact 5-step sequence synced to top clock second: 0 (all empty) -> 1 -> 2 -> 3 -> 4 -> 0
   const filledBars = seconds % 5;
 
   // Unlabeled Casio 16-segment day progress bar (07:00 -> 23:00 = 16 hours)
@@ -254,15 +249,20 @@ function CasioFaceplateStrip({
   const partialPct = Math.round((exactFilled - fullCount) * 100);
 
   return (
-    <div className="casio-faceplate">
-      <div className="casio-fp-left">
+    <div className="casio-faceplate-wrap">
+      <div className="casio-fp-meta-row">
         <div className="casio-gold-bars" aria-hidden="true">
           {[1, 2, 3, 4].map((idx) => (
             <span key={idx} className={idx <= filledBars ? 'filled' : ''} />
           ))}
         </div>
+        <div />
+        <div className="casio-micro-lbl">NEXT OPS</div>
+      </div>
+
+      <div className="casio-faceplate">
         <div className="casio-radar-win">
-          <svg className="casio-radar-svg" width="44" height="44" viewBox="0 0 48 48">
+          <svg className="casio-radar-svg" width="42" height="42" viewBox="0 0 48 48">
             <circle cx="24" cy="24" r="19" fill="none" stroke="rgba(22,27,20,0.25)" strokeWidth="1" />
             <circle
               cx="24"
@@ -281,10 +281,13 @@ function CasioFaceplateStrip({
             <circle cx="24" cy="24" r="4.2" fill="var(--casio-ink, #151a13)" />
           </svg>
         </div>
-      </div>
 
-      <div className="casio-fp-center" onClick={onRecalibrate} title="Tippen um 3D-Winkel neu zu kalibrieren">
-        <div className="casio-daybar-win" aria-hidden="true">
+        <div
+          className="casio-daybar-win"
+          onClick={onRecalibrate}
+          title="Tippen um 3D-Winkel neu zu kalibrieren"
+          aria-hidden="true"
+        >
           <div className="casio-daybar-grid">
             {Array.from({ length: totalSlots }).map((_, i) => {
               const isFull = i < fullCount;
@@ -309,10 +312,7 @@ function CasioFaceplateStrip({
             <span className="major" />
           </div>
         </div>
-      </div>
 
-      <div className="casio-fp-right">
-        <div className="casio-micro-lbl">NEXT OPS</div>
         <button type="button" className="casio-mini-win" onClick={onTapNext}>
           <div className="casio-mini-mode">{recommendedWorkout}</div>
           <div className="casio-mini-ops">{recommendedStatus}</div>
@@ -591,9 +591,10 @@ export default function App() {
     root.style.setProperty('--font-size', `${state.theme.fontSizePx}px`);
     root.style.setProperty('--casio-lcd', state.casioTheme.lcdBg);
     root.style.setProperty('--casio-ink', state.casioTheme.ink);
-    root.style.setProperty('--casio-red', state.casioTheme.accent1);
-    root.style.setProperty('--casio-blue', state.casioTheme.accent2);
-    root.style.setProperty('--casio-gold', state.casioTheme.accent3);
+    root.style.setProperty('--casio-a1', state.casioTheme.accent1);
+    root.style.setProperty('--casio-a2', state.casioTheme.accent2);
+    root.style.setProperty('--casio-a3', state.casioTheme.accent3);
+    root.style.setProperty('--casio-a4', state.casioTheme.accent4);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', isLcd ? '#080908' : state.theme.bg);
     syncNativeAppIcon(state.theme);
@@ -736,9 +737,18 @@ export default function App() {
     }
   }, [state]);
 
+  // Phase-locked to the exact top of every wall-clock second (SS.00) so bars, radar & gear tick in perfect lockstep with CasioClock
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(id);
+    let timerId = 0;
+    const scheduleNext = () => {
+      const delay = 1005 - (Date.now() % 1000);
+      timerId = window.setTimeout(() => {
+        setNow(new Date());
+        scheduleNext();
+      }, delay);
+    };
+    scheduleNext();
+    return () => window.clearTimeout(timerId);
   }, []);
 
   const mergeSleepRecords = (existing: SleepRecord[], incoming: SleepRecord[]): SleepRecord[] => {
@@ -1259,6 +1269,7 @@ export default function App() {
       casioAccent1: state.casioTheme.accent1,
       casioAccent2: state.casioTheme.accent2,
       casioAccent3: state.casioTheme.accent3,
+      casioAccent4: state.casioTheme.accent4,
     };
     const mode = await exportJsonFile('unit88_widget.json', payload);
     if (mode === 'native' || mode === 'share') {
@@ -1345,7 +1356,7 @@ export default function App() {
     flashStatus(`CASIO LCD: ${preset.toUpperCase()}`);
   };
 
-  const updateCasioColor = (key: 'lcdBg' | 'ink' | 'accent1' | 'accent2' | 'accent3', val: string) => {
+  const updateCasioColor = (key: 'lcdBg' | 'ink' | 'accent1' | 'accent2' | 'accent3' | 'accent4', val: string) => {
     setState((prev) => ({
       ...prev,
       casioTheme: { ...prev.casioTheme, preset: 'custom', [key]: val },
@@ -1412,7 +1423,7 @@ export default function App() {
             <span className="watch-brand" style={{ opacity: 0.55 }}>GYM-OPS</span>
           </div>
           <div className="island-right">
-            <TickGear active={tab === 'setup'} onClick={toggleSetup} />
+            <TickGear active={tab === 'setup'} seconds={now.getSeconds()} onClick={toggleSetup} />
             <div>
               <div style={{ fontWeight: 700, fontSize: '0.86em' }}>BW:{state.bodyWeightKg}KG</div>
               <div className="dim-text" style={{ fontSize: '0.72em' }}>{dayCode}</div>
@@ -2984,7 +2995,7 @@ export default function App() {
                     />
                   </div>
                   <div className="color-row">
-                    <span>AKZENT 1 (ROT / HAUPT)</span>
+                    <span>AKZENT 1 (UHR &amp; NAV)</span>
                     <input
                       type="color"
                       className="color-input"
@@ -2993,7 +3004,7 @@ export default function App() {
                     />
                   </div>
                   <div className="color-row">
-                    <span>AKZENT 2 (BLAU / RADAR)</span>
+                    <span>AKZENT 2 (RADAR / TAG / NEXT)</span>
                     <input
                       type="color"
                       className="color-input"
@@ -3002,12 +3013,21 @@ export default function App() {
                     />
                   </div>
                   <div className="color-row">
-                    <span>AKZENT 3 (GOLD / RAHMEN)</span>
+                    <span>AKZENT 3 (STATS &amp; HAUPTFELD)</span>
                     <input
                       type="color"
                       className="color-input"
                       value={state.casioTheme.accent3}
                       onChange={(e) => updateCasioColor('accent3', e.target.value)}
+                    />
+                  </div>
+                  <div className="color-row">
+                    <span>AKZENT 4 (GRAVUR &amp; BALKEN)</span>
+                    <input
+                      type="color"
+                      className="color-input"
+                      value={state.casioTheme.accent4}
+                      onChange={(e) => updateCasioColor('accent4', e.target.value)}
                     />
                   </div>
                 </>

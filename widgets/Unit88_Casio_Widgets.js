@@ -24,7 +24,8 @@ let data = {
   casioInk: "#151a13",
   casioAccent1: "#b53028",
   casioAccent2: "#3b82b8",
-  casioAccent3: "#c4a265",
+  casioAccent3: "#d8ddd2",
+  casioAccent4: "#c4a265",
 };
 
 if (fm.fileExists(filePath)) {
@@ -56,8 +57,8 @@ const C_INK_DIM = new Color(data.casioInk || "#151a13", 0.72);
 const C_SHADOW = new Color("#0c140a", 0.34);
 const C_RED = new Color(data.casioAccent1 || "#b53028");
 const C_BLUE = new Color(data.casioAccent2 || "#3b82b8");
-const C_GOLD = new Color(data.casioAccent3 || "#c4a265");
 const C_STEEL = new Color(data.casioAccent3 || "#d8ddd2");
+const C_GOLD = new Color(data.casioAccent4 || data.casioAccent3 || "#c4a265");
 const C_WHITE = new Color("#f0f2ec");
 
 // Fill matte-black watch casing
@@ -213,7 +214,7 @@ function drawGoldBars(x, y) {
 
 // Unlabeled Casio 16-segment Day-Progress Bar (07:00 -> 23:00 = 16 hours)
 function drawDayProgressBar(x, y, w, h) {
-  drawLcdWindow(x, y, w, h, 4, C_GOLD);
+  drawLcdWindow(x, y, w, h, 4, C_BLUE);
   const d = new Date();
   const mins = d.getHours() * 60 + d.getMinutes();
   const ratio = Math.min(1, Math.max(0, (mins - 420) / 960));

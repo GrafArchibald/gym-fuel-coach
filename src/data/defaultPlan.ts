@@ -58,7 +58,8 @@ export const CASIO_THEME_PRESETS: Record<Exclude<CasioThemeConfig['preset'], 'cu
     ink: '#151a13',
     accent1: '#b53028',
     accent2: '#3b82b8',
-    accent3: '#c4a265',
+    accent3: '#d8ddd2',
+    accent4: '#c4a265',
   },
   illuminator: {
     preset: 'illuminator',
@@ -66,7 +67,8 @@ export const CASIO_THEME_PRESETS: Record<Exclude<CasioThemeConfig['preset'], 'cu
     ink: '#111412',
     accent1: '#8fa8db',
     accent2: '#8fa8db',
-    accent3: '#d4b25c',
+    accent3: '#d9dfe3',
+    accent4: '#d4b25c',
   },
   'retro-amber': {
     preset: 'retro-amber',
@@ -74,7 +76,8 @@ export const CASIO_THEME_PRESETS: Record<Exclude<CasioThemeConfig['preset'], 'cu
     ink: '#1d1408',
     accent1: '#c84b18',
     accent2: '#3f7399',
-    accent3: '#e0be78',
+    accent3: '#e8d7b2',
+    accent4: '#e0be78',
   },
   'ice-blue': {
     preset: 'ice-blue',
@@ -83,14 +86,16 @@ export const CASIO_THEME_PRESETS: Record<Exclude<CasioThemeConfig['preset'], 'cu
     accent1: '#c23636',
     accent2: '#2d7fc1',
     accent3: '#d8e3e8',
+    accent4: '#c8b074',
   },
   'night-stealth': {
     preset: 'night-stealth',
     lcdBg: '#838e80',
     ink: '#0d120c',
     accent1: '#a82824',
-    accent2: '#3a6c96',
-    accent3: '#b4bdb2',
+    accent2: '#4a7ba3',
+    accent3: '#aeb8ac',
+    accent4: '#b89f68',
   },
 };
 
