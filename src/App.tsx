@@ -961,7 +961,40 @@ export default function App() {
     .toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit' })
     .toUpperCase();
 
-  const exportWidgetSnapshot = () => {
+  const exportJsonFile = async (filename: string, data: unknown): Promise<'native' | 'share' | 'download'> => {
+    const json = JSON.stringify(data, null, 2);
+    const nativeShare = (
+      window as unknown as {
+        webkit?: { messageHandlers?: { shareFile?: { postMessage: (msg: unknown) => void } } };
+      }
+    ).webkit?.messageHandlers?.shareFile;
+
+    if (nativeShare) {
+      nativeShare.postMessage({ filename, content: json });
+      return 'native';
+    }
+
+    try {
+      const file = new File([json], filename, { type: 'application/json' });
+      const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
+      if (nav.share && (!nav.canShare || nav.canShare({ files: [file] }))) {
+        await nav.share({ files: [file], title: filename });
+        return 'share';
+      }
+    } catch {
+      // Fall through to Blob download
+    }
+
+    const blob = new Blob([json], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    return 'download';
+  };
+
+  const exportWidgetSnapshot = async () => {
     const preSlot = mealPlan.timeline.find((s) => s.type === 'pre_meal' || s.type === 'urgent_pre');
     const payload = {
       nextWorkout: activeWorkout.shortTitle,
@@ -978,13 +1011,12 @@ export default function App() {
       themeFg: state.theme.fg,
       themeDim: state.theme.dim,
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'unit88_widget.json';
-    a.click();
-    URL.revokeObjectURL(a.href);
-    flashStatus('WIDGET-SNAPSHOT EXPORTIERT (unit88_widget.json)');
+    const mode = await exportJsonFile('unit88_widget.json', payload);
+    if (mode === 'native' || mode === 'share') {
+      flashStatus('TEILEN OEFFNET -> "IN DATEIEN SICHERN" -> SCRIPTABLE');
+    } else {
+      flashStatus('WIDGET-SNAPSHOT EXPORTIERT (unit88_widget.json)');
+    }
   };
 
   const handleCloudPush = async () => {
@@ -1021,15 +1053,14 @@ export default function App() {
     flashStatus('CLOUD PULL OK // DATEN SYNCHRONISIERT');
   };
 
-  const exportFullBackup = () => {
+  const exportFullBackup = async () => {
     const safe = { ...state, cloudSync: { ...state.cloudSync, token: '' } };
-    const blob = new Blob([JSON.stringify(safe, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `unit88_backup_${todayISO}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    flashStatus('BACKUP EXPORTIERT');
+    const mode = await exportJsonFile(`unit88_backup_${todayISO}.json`, safe);
+    if (mode === 'native' || mode === 'share') {
+      flashStatus('TEILEN OEFFNET -> "IN DATEIEN SICHERN"');
+    } else {
+      flashStatus('BACKUP EXPORTIERT');
+    }
   };
 
   const toggleSetup = () => {
